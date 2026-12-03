@@ -453,6 +453,36 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .input-field {
+      width: 100%;
+      background: var(--bg-main);
+      color: var(--text-primary);
+      border: 1px solid var(--border-highlight);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      outline: none;
+    }
+    .input-field:focus {
+      border-color: var(--accent-blue);
+    }
+    .online-info-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    .room-code-pill {
+      font-family: monospace;
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: var(--accent-gold);
+    }
 
     /* Modals */
     .modal-overlay {
@@ -690,6 +720,17 @@
           </select>
         </div>
 
+        <div id="online-info-box" class="online-info-bar hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700; color:var(--accent-blue);" data-i18n="onlineRoomLabel">온라인 방 코드</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span id="online-room-code" class="room-code-pill">------</span>
+              <button class="btn btn-sm" id="btn-copy-room" data-i18n="copyCode">복사</button>
+            </div>
+          </div>
+          <div id="online-conn-status" style="font-size:0.78rem; color:var(--text-secondary);"></div>
+        </div>
+
         <div id="game-status-box"></div>
 
         <div>
@@ -823,6 +864,28 @@
         playSecond: "Second Player",
         aiThinking: "AI is thinking...",
         aiBadge: "AI",
+        // Online Multiplayer
+        modeOnline: "Online (Firebase RTDB)",
+        firebaseUrlLabel: "Firebase Realtime DB URL",
+        firebaseUrlPlaceholder: "https://your-project-default-rtdb.firebaseio.com",
+        firebaseHelp: "Create a free Firebase project → Realtime Database (Test Mode) and paste the URL here. Saved automatically.",
+        onlineActionLabel: "Room Action",
+        createRoom: "Create Room (Host)",
+        joinRoom: "Join Room (Guest)",
+        enterRoomCode: "Enter 6-character Room Code",
+        onlineRoomLabel: "Room Code",
+        copyCode: "Copy",
+        copied: "Copied!",
+        youBadge: "You",
+        oppBadge: "Opponent",
+        waitingOpponent: "Waiting for opponent to join...",
+        connectedPlaying: "Connected! Match in progress.",
+        onlineYourTurn: "Your Turn (Online)",
+        onlineOppTurn: "Waiting for opponent's move...",
+        errNoDbUrl: "Please enter a valid Firebase Realtime Database URL (https://...firebaseio.com or ...firebasedatabase.app).",
+        errNoRoomCode: "Please enter a room code.",
+        errRoomNotFound: "Room not found or invalid URL.",
+        errGameMismatch: "This room is for a different game: ",
         // Rules dialogs
         rulesChessTitle: "Western Chess Rules",
         rulesChessBody: `<h3>Objective</h3><p>Checkmate the opponent's King.</p><h3>Special Rules</h3><ul><li><strong>Castling:</strong> If neither the King nor the chosen Rook has moved, and squares between are empty with no squares under check.</li><li><strong>En Passant:</strong> If an enemy pawn advances two squares past yours, you can capture it diagonally on the very next turn.</li><li><strong>Promotion:</strong> A pawn reaching the opposite 8th rank promotes to a Queen, Rook, Bishop, or Knight.</li><li><strong>Stalemate:</strong> If a player has no legal moves and is not in check, the game is a draw.</li></ul>`,
@@ -909,6 +972,28 @@
         playSecond: "후공 (나중에 두기)",
         aiThinking: "컴퓨터가 생각 중입니다...",
         aiBadge: "AI",
+        // Online Multiplayer
+        modeOnline: "온라인 대전 (Firebase)",
+        firebaseUrlLabel: "Firebase Realtime DB URL",
+        firebaseUrlPlaceholder: "https://your-project-default-rtdb.firebaseio.com",
+        firebaseHelp: "무료 Firebase 프로젝트 생성 → Realtime Database(테스트 모드) URL을 붙여넣으세요. 브라우저에 자동 저장됩니다.",
+        onlineActionLabel: "방 선택",
+        createRoom: "방 만들기 (호스트)",
+        joinRoom: "방 참가 (게스트)",
+        enterRoomCode: "6자리 방 코드 입력",
+        onlineRoomLabel: "온라인 방 코드",
+        copyCode: "복사",
+        copied: "복사됨!",
+        youBadge: "나",
+        oppBadge: "상대",
+        waitingOpponent: "상대방의 입장을 기다리는 중...",
+        connectedPlaying: "연결됨! 대국 진행 중.",
+        onlineYourTurn: "내 차례입니다 (온라인)",
+        onlineOppTurn: "상대방의 수를 기다리는 중...",
+        errNoDbUrl: "올바른 Firebase Realtime Database URL을 입력해 주세요 (https://...firebaseio.com 등).",
+        errNoRoomCode: "방 코드를 입력해 주세요.",
+        errRoomNotFound: "방을 찾을 수 없거나 DB URL이 올바르지 않습니다.",
+        errGameMismatch: "다른 게임의 방입니다: ",
         // Rules dialogs
         rulesChessTitle: "서양 체스 규칙",
         rulesChessBody: `<h3>승리 목표</h3><p>상대방의 킹을 체크메이트(외통수)하면 승리합니다.</p><h3>특수 규칙</h3><ul><li><strong>캐슬링:</strong> 킹과 룩이 한 번도 움직이지 않았고, 사이가 비어 있으며, 킹이 지나는 칸이 공격받지 않을 때 킹을 두 칸 옮기며 룩을 넘깁니다.</li><li><strong>앙파상:</strong> 상대 폰이 두 칸 전진하여 내 폰 옆에 왔을 때, 바로 다음 턴에 대각선으로 지나친 칸으로 잡을 수 있습니다.</li><li><strong>프로모션:</strong> 폰이 상대 끝선(8랭크)에 도달하면 퀸, 룩, 비숍, 나이트 중 하나로 승급합니다.</li><li><strong>스테일메이트:</strong> 체크 상태가 아닌데 합법적인 수가 없으면 무승부가 됩니다.</li></ul>`,
@@ -3329,11 +3414,237 @@
     let selectedHandPiece = null;
     let legalMoves = [];
 
-    let gameMode = 'pvp'; // 'pvp' or 'ai'
+    let gameMode = 'pvp'; // 'pvp', 'ai', or 'online'
     let aiDifficulty = 'normal'; // 'easy', 'normal', 'hard'
     let aiSide = 'second'; // 'first' or 'second'
     let isAiThinking = false;
     let aiTimeoutId = null;
+
+    class OnlineManager {
+      constructor() {
+        this.dbUrl = localStorage.getItem('tbg_firebase_url') || '';
+        this.roomId = null;
+        this.role = null; // 'host' ('first') or 'guest' ('second')
+        this.guestJoined = false;
+        this.syncedMoveCount = 0;
+        this.eventSource = null;
+        this.pollTimer = null;
+      }
+
+      normalizeUrl(url) {
+        return (url || '').trim().replace(/\/+$/, '');
+      }
+
+      isValidUrl(url) {
+        return /^https?:\/\/.+/.test(this.normalizeUrl(url));
+      }
+
+      generateCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = '';
+        for (let i = 0; i < 6; i++) {
+          code += chars[Math.floor(Math.random() * chars.length)];
+        }
+        return code;
+      }
+
+      async createRoom(rawUrl, gameType, extra = {}) {
+        const dbUrl = this.normalizeUrl(rawUrl);
+        this.dbUrl = dbUrl;
+        localStorage.setItem('tbg_firebase_url', dbUrl);
+
+        this.close();
+        this.roomId = this.generateCode();
+        this.role = 'host';
+        this.guestJoined = false;
+        this.syncedMoveCount = 0;
+
+        const payload = {
+          gameType,
+          guestJoined: false,
+          createdAt: Date.now(),
+          ...extra
+        };
+
+        const res = await fetch(`${dbUrl}/rooms/${this.roomId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return this.roomId;
+      }
+
+      async joinRoom(rawUrl, roomCode, expectedGameType) {
+        const dbUrl = this.normalizeUrl(rawUrl);
+        const code = (roomCode || '').trim().toUpperCase();
+        this.dbUrl = dbUrl;
+        localStorage.setItem('tbg_firebase_url', dbUrl);
+
+        const res = await fetch(`${dbUrl}/rooms/${code}.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data) return { error: 'not_found' };
+        if (data.gameType !== expectedGameType) {
+          return { error: 'mismatch', actualGame: data.gameType };
+        }
+
+        await fetch(`${dbUrl}/rooms/${code}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guestJoined: true })
+        });
+
+        this.close();
+        this.roomId = code;
+        this.role = 'guest';
+        this.guestJoined = true;
+        this.syncedMoveCount = 0;
+        return { roomData: data };
+      }
+
+      startListening() {
+        if (!this.dbUrl || !this.roomId) return;
+        const url = `${this.dbUrl}/rooms/${this.roomId}.json`;
+
+        if (typeof EventSource !== 'undefined') {
+          this.eventSource = new EventSource(url);
+          const handleEvent = (e) => {
+            if (!e.data || e.data === 'null') return;
+            try {
+              const parsed = JSON.parse(e.data);
+              this.handleServerEvent(parsed.path, parsed.data);
+            } catch (_) {}
+          };
+          this.eventSource.addEventListener('put', handleEvent);
+          this.eventSource.addEventListener('patch', handleEvent);
+        }
+
+        // Fallback poll only when SSE is not open
+        this.pollTimer = setInterval(() => {
+          if (!this.eventSource || this.eventSource.readyState !== EventSource.OPEN) {
+            this.fetchFullSync();
+          }
+        }, 2500);
+      }
+
+      async fetchFullSync() {
+        if (!this.dbUrl || !this.roomId || gameMode !== 'online') return;
+        try {
+          const res = await fetch(`${this.dbUrl}/rooms/${this.roomId}.json`);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data) this.handleServerEvent('/', data);
+        } catch (_) {}
+      }
+
+      handleServerEvent(path, data) {
+        if (gameMode !== 'online' || !activeGameEngine) return;
+
+        if (path === '/' && data && typeof data === 'object') {
+          if (data.guestJoined && !this.guestJoined) {
+            this.guestJoined = true;
+            updateGameHeaderUI();
+          }
+          if (data.moves) {
+            const entries = Array.isArray(data.moves)
+              ? data.moves
+              : Object.keys(data.moves).sort((a, b) => Number(a) - Number(b)).map(k => data.moves[k]);
+            this.applyMovesFromIndex(entries);
+          }
+        } else if (path === '/guestJoined' && data === true) {
+          if (!this.guestJoined) {
+            this.guestJoined = true;
+            updateGameHeaderUI();
+          }
+        } else if (path && path.startsWith('/moves/')) {
+          const idx = parseInt(path.split('/')[2], 10);
+          if (!isNaN(idx) && data) {
+            if (idx === this.syncedMoveCount) {
+              this.applySingleRemoteMove(data);
+            } else if (idx > this.syncedMoveCount) {
+              this.fetchFullSync();
+            }
+          }
+        } else if (path === '/moves' && data) {
+          const entries = Array.isArray(data)
+            ? data
+            : Object.keys(data).sort((a, b) => Number(a) - Number(b)).map(k => data[k]);
+          this.applyMovesFromIndex(entries);
+        }
+      }
+
+      applyMovesFromIndex(entries) {
+        let updated = false;
+        while (this.syncedMoveCount < entries.length) {
+          const item = entries[this.syncedMoveCount];
+          if (!item) break;
+          this.applySingleRemoteMove(item, true);
+          updated = true;
+        }
+        if (updated) {
+          resetGameSelection();
+          renderBoard();
+          updateGameHeaderUI();
+        }
+      }
+
+      applySingleRemoteMove(payload, deferRender = false) {
+        this.syncedMoveCount++;
+        if (payload.isPass && activeGameEngine.passTurn) {
+          activeGameEngine.passTurn();
+        } else if (activeGameType === 'chess') {
+          activeGameEngine.makeMove(payload.move, payload.promoChoice || null);
+        } else if (activeGameType === 'shogi') {
+          activeGameEngine.makeMove(payload.move, payload.promoDecision !== undefined ? payload.promoDecision : null);
+        } else {
+          activeGameEngine.makeMove(payload.move);
+        }
+        if (!deferRender) {
+          resetGameSelection();
+          renderBoard();
+          updateGameHeaderUI();
+        }
+      }
+
+      async sendMove(payload) {
+        if (gameMode !== 'online' || !this.dbUrl || !this.roomId) return;
+        const idx = this.syncedMoveCount;
+        this.syncedMoveCount++;
+        try {
+          await fetch(`${this.dbUrl}/rooms/${this.roomId}/moves/${idx}.json`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        } catch (err) {
+          console.error('Online sync error:', err);
+        }
+      }
+
+      close() {
+        if (this.eventSource) {
+          this.eventSource.close();
+          this.eventSource = null;
+        }
+        if (this.pollTimer) {
+          clearInterval(this.pollTimer);
+          this.pollTimer = null;
+        }
+      }
+    }
+
+    const onlineMgr = new OnlineManager();
+
+    function getLocalOnlinePlayerKey() {
+      const side = onlineMgr.role === 'host' ? 'first' : 'second';
+      return getAiPlayerKey(activeGameType, side);
+    }
+
+    function isOnlineBlocked() {
+      if (gameMode !== 'online' || !activeGameEngine) return false;
+      return activeGameEngine.turn !== getLocalOnlinePlayerKey();
+    }
 
     function getAiPlayerKey(gameType, side) {
       const map = {
@@ -3413,6 +3724,11 @@
       document.getElementById('btn-back-menu').addEventListener('click', showMainMenu);
       document.getElementById('btn-restart').addEventListener('click', () => {
         cancelPendingAi();
+        if (gameMode === 'online') {
+          onlineMgr.close();
+          startGame(activeGameType);
+          return;
+        }
         if (activeGameType === 'janggi') {
           showJanggiSetupModal((cho, han) => {
             activeGameEngine = new JanggiEngine(cho, han);
@@ -3425,6 +3741,7 @@
       });
       document.getElementById('btn-undo').addEventListener('click', () => {
         if (!activeGameEngine || activeGameEngine.history.length === 0) return;
+        if (gameMode === 'online') return;
         cancelPendingAi();
         if (gameMode === 'ai') {
           const aiKey = getAiPlayerKey(activeGameType, aiSide);
@@ -3445,9 +3762,10 @@
       });
       document.getElementById('btn-rules').addEventListener('click', showRulesModal);
       document.getElementById('btn-pass-turn').addEventListener('click', () => {
-        if (isAiThinking || isAiTurn()) return;
+        if (isAiThinking || isAiTurn() || isOnlineBlocked()) return;
         if (activeGameEngine && activeGameEngine.passTurn) {
           if (activeGameEngine.passTurn()) {
+            if (gameMode === 'online') onlineMgr.sendMove({ isPass: true });
             resetGameSelection();
             renderBoard();
             updateGameHeaderUI();
@@ -3458,6 +3776,16 @@
 
       document.getElementById('select-ai-difficulty').addEventListener('change', (e) => {
         aiDifficulty = e.target.value;
+      });
+
+      document.getElementById('btn-copy-room').addEventListener('click', () => {
+        if (!onlineMgr.roomId) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(onlineMgr.roomId);
+        }
+        const btn = document.getElementById('btn-copy-room');
+        btn.textContent = t('copied');
+        setTimeout(() => { btn.textContent = t('copyCode'); }, 1500);
       });
 
       document.getElementById('modal-container').addEventListener('click', (e) => {
@@ -3516,6 +3844,7 @@
 
     function showMainMenu() {
       cancelPendingAi();
+      onlineMgr.close();
       document.getElementById('game-view').classList.add('hidden');
       document.getElementById('menu-view').classList.remove('hidden');
       activeGameType = null;
@@ -3523,7 +3852,7 @@
     }
 
     function startGame(gameType) {
-      showGameSetupModal(gameType, () => {
+      showGameSetupModal(gameType, (onlineExtra) => {
         activeGameType = gameType;
         document.getElementById('menu-view').classList.add('hidden');
         document.getElementById('game-view').classList.remove('hidden');
@@ -3546,10 +3875,19 @@
           activeGameEngine = new ChessEngine();
           initGameSession();
         } else if (gameType === 'janggi') {
-          showJanggiSetupModal((cho, han) => {
-            activeGameEngine = new JanggiEngine(cho, han);
+          if (gameMode === 'online' && onlineExtra && onlineExtra.roomData) {
+            const rd = onlineExtra.roomData;
+            activeGameEngine = new JanggiEngine(rd.choSetup || 'MSMS', rd.hanSetup || 'MSMS');
             initGameSession();
-          });
+          } else {
+            showJanggiSetupModal(async (cho, han) => {
+              if (gameMode === 'online' && onlineExtra && onlineExtra.createForJanggi) {
+                await onlineExtra.createForJanggi(cho, han);
+              }
+              activeGameEngine = new JanggiEngine(cho, han);
+              initGameSession();
+            });
+          }
         } else if (gameType === 'shogi') {
           activeGameEngine = new ShogiEngine();
           initGameSession();
@@ -3566,12 +3904,29 @@
     function initGameSession() {
       cancelPendingAi();
       const aiBox = document.getElementById('ai-controls-box');
+      const onlineBox = document.getElementById('online-info-box');
+      const undoBtn = document.getElementById('btn-undo');
+
       if (gameMode === 'ai') {
         aiBox.classList.remove('hidden');
         document.getElementById('select-ai-difficulty').value = aiDifficulty;
       } else {
         aiBox.classList.add('hidden');
       }
+
+      if (gameMode === 'online') {
+        onlineBox.classList.remove('hidden');
+        document.getElementById('online-room-code').textContent = onlineMgr.roomId || '------';
+        undoBtn.disabled = true;
+        undoBtn.style.opacity = '0.45';
+        onlineMgr.startListening();
+        onlineMgr.fetchFullSync();
+      } else {
+        onlineBox.classList.add('hidden');
+        undoBtn.disabled = false;
+        undoBtn.style.opacity = '1';
+      }
+
       resetGameSelection();
       renderBoard();
       updateGameHeaderUI();
@@ -3848,13 +4203,14 @@
     }
 
     function handleCellClick(x, y) {
-      if (!activeGameEngine || activeGameEngine.isGameOver || isAiThinking || isAiTurn()) return;
+      if (!activeGameEngine || activeGameEngine.isGameOver || isAiThinking || isAiTurn() || isOnlineBlocked()) return;
 
       // Case A: Hand piece selected (Shogi drop)
       if (selectedHandPiece) {
         const dropMove = legalMoves.find(m => m.to.x === x && m.to.y === y);
         if (dropMove) {
           activeGameEngine.makeMove(dropMove);
+          if (gameMode === 'online') onlineMgr.sendMove({ move: dropMove });
           resetGameSelection();
           renderBoard();
           updateGameHeaderUI();
@@ -3927,6 +4283,7 @@
       if (activeGameType === 'chess' && move.promo) {
         showChessPromoModal((choice) => {
           activeGameEngine.makeMove(move, choice);
+          if (gameMode === 'online') onlineMgr.sendMove({ move, promoChoice: choice });
           resetGameSelection();
           renderBoard();
           updateGameHeaderUI();
@@ -3938,6 +4295,7 @@
       if (activeGameType === 'shogi' && move.canPromote && !move.mustPromote) {
         showShogiPromoModal((decision) => {
           activeGameEngine.makeMove(move, decision);
+          if (gameMode === 'online') onlineMgr.sendMove({ move, promoDecision: decision });
           resetGameSelection();
           renderBoard();
           updateGameHeaderUI();
@@ -3947,6 +4305,7 @@
       }
 
       activeGameEngine.makeMove(move);
+      if (gameMode === 'online') onlineMgr.sendMove({ move });
       resetGameSelection();
       renderBoard();
       updateGameHeaderUI();
@@ -3991,7 +4350,7 @@
       document.querySelectorAll('.hand-piece').forEach(el => {
         el.addEventListener('click', (e) => {
           e.stopPropagation();
-          if (isAiThinking || isAiTurn()) return;
+          if (isAiThinking || isAiTurn() || isOnlineBlocked()) return;
           const player = el.getAttribute('data-player');
           const type = el.getAttribute('data-type');
           if (player !== activeGameEngine.turn) return;
@@ -4059,10 +4418,27 @@
       }
 
       const aiTag = ` [${t('aiBadge')}]`;
-      n1.textContent = p1Name + (gameMode === 'ai' && aiSide === 'first' ? aiTag : '');
-      n2.textContent = p2Name + (gameMode === 'ai' && aiSide === 'second' ? aiTag : '');
+      const youTag = ` [${t('youBadge')}]`;
+      const oppTag = ` [${t('oppBadge')}]`;
+      let p1Tag = '', p2Tag = '';
+      if (gameMode === 'ai') {
+        p1Tag = aiSide === 'first' ? aiTag : '';
+        p2Tag = aiSide === 'second' ? aiTag : '';
+      } else if (gameMode === 'online') {
+        p1Tag = onlineMgr.role === 'host' ? youTag : oppTag;
+        p2Tag = onlineMgr.role === 'guest' ? youTag : oppTag;
+      }
+      n1.textContent = p1Name + p1Tag;
+      n2.textContent = p2Name + p2Tag;
       bg1.style.backgroundColor = p1Color;
       bg2.style.backgroundColor = p2Color;
+
+      if (gameMode === 'online') {
+        const connEl = document.getElementById('online-conn-status');
+        if (connEl) {
+          connEl.textContent = onlineMgr.guestJoined ? t('connectedPlaying') : t('waitingOpponent');
+        }
+      }
 
       if (activeGameEngine.isGameOver) {
         let reasonMsg = '';
@@ -4079,8 +4455,12 @@
         showGameOverModal(reasonMsg);
       } else if (isAiThinking) {
         sBox.innerHTML = `<div class="status-alert status-ai">🤖 ${t('aiThinking')}</div>`;
+      } else if (gameMode === 'online' && isOnlineBlocked()) {
+        sBox.innerHTML = `<div class="status-alert status-ai">🌐 ${t('onlineOppTurn')}</div>`;
       } else if (activeGameEngine.inCheck) {
         sBox.innerHTML = `<div class="status-alert status-check">⚠️ ${t('check')}</div>`;
+      } else if (gameMode === 'online') {
+        sBox.innerHTML = `<div class="status-alert status-win">🌐 ${t('onlineYourTurn')}</div>`;
       } else {
         sBox.innerHTML = '';
       }
@@ -4136,16 +4516,20 @@
       let selMode = gameMode;
       let selDiff = aiDifficulty;
       let selPlayAs = aiSide === 'first' ? 'second' : 'first';
+      let selOnlineAction = 'create';
 
       const body = `
         <div>
           <h3 style="margin-top:0;">${t('modeLabel')}</h3>
-          <div class="choices-grid" style="margin-top:6px;">
+          <div class="choices-grid" style="grid-template-columns: repeat(3, 1fr); margin-top:6px;">
             <div class="choice-card ${selMode === 'pvp' ? 'selected' : ''}" data-setup-mode="pvp">
-              <span>👤 ${t('modePvP')}</span>
+              <span style="font-size:0.82rem; text-align:center;">👤 ${t('modePvP')}</span>
             </div>
             <div class="choice-card ${selMode === 'ai' ? 'selected' : ''}" data-setup-mode="ai">
-              <span>🤖 ${t('modeAI')}</span>
+              <span style="font-size:0.82rem; text-align:center;">🤖 ${t('modeAI')}</span>
+            </div>
+            <div class="choice-card ${selMode === 'online' ? 'selected' : ''}" data-setup-mode="online">
+              <span style="font-size:0.82rem; text-align:center;">🌐 ${t('modeOnline')}</span>
             </div>
           </div>
 
@@ -4173,6 +4557,28 @@
               </div>
             </div>
           </div>
+
+          <div id="online-setup-options" class="${selMode === 'online' ? '' : 'hidden'}">
+            <h3>${t('firebaseUrlLabel')}</h3>
+            <input type="url" id="input-firebase-url" class="input-field" value="${esc(onlineMgr.dbUrl)}" placeholder="${esc(t('firebaseUrlPlaceholder'))}">
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${t('firebaseHelp')}</p>
+
+            <h3>${t('onlineActionLabel')}</h3>
+            <div class="choices-grid" style="margin-top:6px;">
+              <div class="choice-card ${selOnlineAction === 'create' ? 'selected' : ''}" data-online-act="create">
+                <span style="font-size:0.85rem;">➕ ${t('createRoom')}</span>
+              </div>
+              <div class="choice-card ${selOnlineAction === 'join' ? 'selected' : ''}" data-online-act="join">
+                <span style="font-size:0.85rem;">🔑 ${t('joinRoom')}</span>
+              </div>
+            </div>
+
+            <div id="online-join-code-wrap" class="hidden" style="margin-top:10px;">
+              <input type="text" id="input-room-code" class="input-field" maxlength="8" placeholder="${esc(t('enterRoomCode'))}" style="text-transform:uppercase; font-family:monospace; letter-spacing:2px;">
+            </div>
+
+            <div id="online-setup-error" style="color:var(--accent-red); font-size:0.8rem; margin-top:8px;"></div>
+          </div>
         </div>
       `;
 
@@ -4185,6 +4591,7 @@
           document.querySelectorAll('[data-setup-mode]').forEach(c => c.classList.remove('selected'));
           card.classList.add('selected');
           document.getElementById('ai-setup-options').classList.toggle('hidden', selMode !== 'ai');
+          document.getElementById('online-setup-options').classList.toggle('hidden', selMode !== 'online');
         });
       });
 
@@ -4204,12 +4611,76 @@
         });
       });
 
-      document.getElementById('btn-setup-confirm').addEventListener('click', () => {
-        gameMode = selMode;
-        aiDifficulty = selDiff;
-        aiSide = selPlayAs === 'first' ? 'second' : 'first';
-        closeModal();
-        onConfirm();
+      document.querySelectorAll('[data-online-act]').forEach(card => {
+        card.addEventListener('click', () => {
+          selOnlineAction = card.getAttribute('data-online-act');
+          document.querySelectorAll('[data-online-act]').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          document.getElementById('online-join-code-wrap').classList.toggle('hidden', selOnlineAction !== 'join');
+        });
+      });
+
+      document.getElementById('btn-setup-confirm').addEventListener('click', async () => {
+        if (selMode !== 'online') {
+          gameMode = selMode;
+          aiDifficulty = selDiff;
+          aiSide = selPlayAs === 'first' ? 'second' : 'first';
+          closeModal();
+          onConfirm();
+          return;
+        }
+
+        const errEl = document.getElementById('online-setup-error');
+        errEl.textContent = '';
+        const dbUrl = document.getElementById('input-firebase-url').value;
+        if (!onlineMgr.isValidUrl(dbUrl)) {
+          errEl.textContent = t('errNoDbUrl');
+          return;
+        }
+
+        const btn = document.getElementById('btn-setup-confirm');
+        btn.disabled = true;
+
+        try {
+          if (selOnlineAction === 'create') {
+            if (gameType === 'janggi') {
+              gameMode = 'online';
+              closeModal();
+              onConfirm({
+                createForJanggi: (cho, han) => onlineMgr.createRoom(dbUrl, gameType, { choSetup: cho, hanSetup: han })
+              });
+            } else {
+              await onlineMgr.createRoom(dbUrl, gameType);
+              gameMode = 'online';
+              closeModal();
+              onConfirm();
+            }
+          } else {
+            const code = document.getElementById('input-room-code').value.trim();
+            if (!code) {
+              errEl.textContent = t('errNoRoomCode');
+              btn.disabled = false;
+              return;
+            }
+            const res = await onlineMgr.joinRoom(dbUrl, code, gameType);
+            if (res.error === 'not_found') {
+              errEl.textContent = t('errRoomNotFound');
+              btn.disabled = false;
+              return;
+            }
+            if (res.error === 'mismatch') {
+              errEl.textContent = t('errGameMismatch') + res.actualGame;
+              btn.disabled = false;
+              return;
+            }
+            gameMode = 'online';
+            closeModal();
+            onConfirm({ roomData: res.roomData });
+          }
+        } catch (err) {
+          errEl.textContent = t('errRoomNotFound') + ' (' + err.message + ')';
+          btn.disabled = false;
+        }
       });
     }
 
