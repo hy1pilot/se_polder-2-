@@ -1,0 +1,4373 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Traditional Board Games - 5-in-1</title>
+  <style>
+    :root {
+      --bg-main: #0c0e14;
+      --bg-surface: #141720;
+      --bg-surface-elevated: #1e2330;
+      --bg-glass: rgba(20, 23, 32, 0.88);
+      --border-color: #272f3e;
+      --border-highlight: #3d4960;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-gold: #f59e0b;
+      --accent-gold-hover: #d97706;
+      --accent-blue: #38bdf8;
+      --accent-red: #ef4444;
+      --accent-green: #10b981;
+      --cell-hover: rgba(245, 158, 11, 0.16);
+      --selected-cell: rgba(245, 158, 11, 0.35);
+      --last-move: rgba(56, 189, 248, 0.22);
+      --check-cell: rgba(239, 68, 68, 0.45);
+      --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", Helvetica, Arial, sans-serif;
+      --font-hanja: "Noto Serif CJK KR", "Batang", "Songti SC", "SimSun", "Yu Mincho", serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: var(--font-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      touch-action: manipulation;
+    }
+
+    header {
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      cursor: pointer;
+    }
+    .brand svg {
+      width: 24px;
+      height: 24px;
+      fill: var(--accent-gold);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      background: #273042;
+      border-color: var(--border-highlight);
+    }
+    .btn:active {
+      transform: scale(0.97);
+    }
+    .btn-primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+    .btn-gold {
+      background: #b45309;
+      border-color: #d97706;
+      color: #fff;
+    }
+    .btn-gold:hover {
+      background: #92400e;
+    }
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* Views */
+    #menu-view, #game-view {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .hidden {
+      display: none !important;
+    }
+
+    /* Main Menu */
+    .menu-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 28px 16px;
+      width: 100%;
+    }
+    .menu-hero {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .menu-hero h1 {
+      font-size: 2.1rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff 40%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .menu-hero p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+    }
+
+    .game-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .game-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--accent-gold);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 0 15px rgba(245, 158, 11, 0.15);
+    }
+    .game-card-preview {
+      height: 140px;
+      background: #11141c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-bottom: 1px solid var(--border-color);
+      position: relative;
+    }
+    .game-card-preview svg {
+      width: 82%;
+      height: 82%;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+    }
+    .game-card-body {
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+    .game-card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .game-card-origin {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-gold);
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .game-card-desc {
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+
+    /* Game View Layout */
+    .game-layout {
+      display: flex;
+      flex: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 12px;
+      gap: 16px;
+      align-items: flex-start;
+      justify-content: center;
+    }
+
+    @media (max-width: 900px) {
+      .game-layout {
+        flex-direction: column;
+        align-items: center;
+        padding: 8px;
+        gap: 12px;
+      }
+    }
+
+    /* Sidebar / Panels */
+    .side-panel {
+      width: 290px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .side-panel {
+        width: 100%;
+        max-width: 580px;
+        order: 2;
+      }
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* Board Area */
+    .board-container-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      width: 100%;
+      max-width: 580px;
+    }
+
+    .player-banner {
+      width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+    .player-banner.active-turn {
+      border-color: var(--accent-gold);
+      background: rgba(245, 158, 11, 0.08);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.15);
+    }
+    .player-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+    }
+    .player-badge {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+    }
+
+    /* Shogi Mochigoma (captured hand) */
+    .shogi-hand {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-height: 42px;
+      padding: 6px 10px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      align-items: center;
+      width: 100%;
+    }
+    .hand-piece {
+      background: #38271c;
+      border: 1px solid #c8965a;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #f8fafc;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .hand-piece:hover {
+      background: #4e3626;
+      transform: translateY(-2px);
+    }
+    .hand-piece.selected {
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 8px var(--accent-gold);
+      background: #5a3e2a;
+    }
+    .hand-count {
+      font-size: 0.75rem;
+      background: #c8965a;
+      color: #1a120c;
+      border-radius: 10px;
+      padding: 1px 6px;
+      font-weight: 800;
+    }
+
+    /* Board SVG wrap */
+    .board-svg-wrap {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #11141a;
+      border: 2px solid #283140;
+      border-radius: 10px;
+      box-shadow: 0 12px 30px -5px rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: none;
+    }
+    .board-svg-wrap.rectangular {
+      aspect-ratio: 9 / 10;
+    }
+    .board-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Move history list */
+    .history-card {
+      border: 1px solid var(--border-color);
+      background: rgba(0,0,0,0.25);
+      border-radius: 6px;
+      padding: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      font-family: monospace;
+      font-size: 0.82rem;
+    }
+    .history-row {
+      display: flex;
+      padding: 3px 6px;
+      border-radius: 4px;
+    }
+    .history-row:nth-child(even) {
+      background: rgba(255,255,255,0.03);
+    }
+    .history-num {
+      width: 32px;
+      color: var(--text-muted);
+    }
+    .history-move {
+      flex: 1;
+      color: var(--text-primary);
+    }
+
+    /* Status badge */
+    .status-alert {
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .status-check {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid var(--accent-red);
+      color: #fca5a5;
+    }
+    .status-win {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid var(--accent-green);
+      color: #6ee7b7;
+    }
+    .status-ai {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--accent-blue);
+      color: #bae6fd;
+    }
+    .ai-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      font-size: 0.82rem;
+    }
+    .ai-select {
+      background: var(--bg-surface-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-highlight);
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.78);
+      backdrop-filter: blur(4px);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-content {
+      background: var(--bg-surface-elevated);
+      border: 1px solid var(--border-highlight);
+      border-radius: 12px;
+      max-width: 500px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.7);
+      animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+    .modal-body h3 {
+      color: var(--accent-gold);
+      margin: 12px 0 6px 0;
+      font-size: 1rem;
+    }
+    .modal-body ul {
+      padding-left: 20px;
+      margin-bottom: 10px;
+    }
+    .modal-body li {
+      margin-bottom: 4px;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Choice Dialogs (Promotion, Janggi Setup) */
+    .choices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .choice-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .choice-card:hover {
+      border-color: var(--accent-gold);
+      background: #273042;
+    }
+    .choice-card.selected {
+      border-color: var(--accent-blue);
+      background: rgba(56, 189, 248, 0.15);
+    }
+
+    /* SVG Interactive Elements */
+    .svg-cell {
+      cursor: pointer;
+      fill: transparent;
+    }
+    .svg-cell:hover {
+      fill: var(--cell-hover);
+    }
+    .svg-piece {
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .svg-piece:hover {
+      filter: brightness(1.15);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="brand" id="brand-home" title="Go to Home Menu">
+      <svg viewBox="0 0 24 24">
+        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-8 14H7v-4h4v4zm0-6H7V7h4v4zm6 6h-4v-4h4v4zm0-6h-4V7h4v4z"/>
+      </svg>
+      <span>Traditional Games</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-sm" id="btn-sound" title="Toggle Sound">
+        <span id="sound-icon">🔊</span>
+      </button>
+      <button class="btn btn-sm btn-gold" id="btn-lang-toggle">
+        <span id="lang-indicator">English</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: Main Menu -->
+  <main id="menu-view">
+    <div class="menu-container">
+      <div class="menu-hero">
+        <h1 data-i18n="menuTitle">전통 보드게임 5종 모음</h1>
+        <p data-i18n="menuSubtitle">하나의 기기에서 두 명이 번갈아 두는 2인 대전(핫시트). 플레이할 게임을 선택하세요:</p>
+      </div>
+
+      <div class="game-grid">
+        <!-- Chess -->
+        <div class="game-card" data-game="chess">
+          <div class="game-card-preview" id="preview-chess"></div>
+          <div class="game-card-body">
+            <div class="game-card-origin">Western Europe</div>
+            <div class="game-card-title">
+              <span data-i18n="gameChess">서양 체스 (Chess)</span>
+              <span style="font-size:0.95rem; color:var(--text-muted);">8×8</span>
+            </div>
+            <p class="game-card-desc" data-i18n="descChess">캐슬링, 앙파상, 폰 프로모션 및 체크메이트 규칙이 완벽 구현된 클래식 서양 장기.</p>
+            <button class="btn btn-primary" data-i18n="playNow">게임 시작</button>
+          </div>
+        </div>
+
+        <!-- Janggi -->
+        <div class="game-card" data-game="janggi">
+          <div class="game-card-preview" id="preview-janggi"></div>
+          <div class="game-card-body">
+            <div class="game-card-origin">Korea</div>
+            <div class="game-card-title">
+              <span data-i18n="gameJanggi">한국 장기 (Janggi)</span>
+              <span style="font-size:0.95rem; color:var(--text-muted);">9×10</span>
+            </div>
+            <p class="game-card-desc" data-i18n="descJanggi">포의 도약, 마/상의 멱, 궁성 대각선 이동, 상차림 선택, 한수 쉼이 가능한 한국 장기.</p>
+            <button class="btn btn-primary" data-i18n="playNow">게임 시작</button>
+          </div>
+        </div>
+
+        <!-- Shogi -->
+        <div class="game-card" data-game="shogi">
+          <div class="game-card-preview" id="preview-shogi"></div>
+          <div class="game-card-body">
+            <div class="game-card-origin">Japan</div>
+            <div class="game-card-title">
+              <span data-i18n="gameShogi">일본 쇼기 (将棋)</span>
+              <span style="font-size:0.95rem; color:var(--text-muted);">9×9</span>
+            </div>
+            <p class="game-card-desc" data-i18n="descShogi">잡은 말을 재배치하는 드롭(打ち), 적진 프로모션, 이보(二歩) 금지 규칙의 일본 장기.</p>
+            <button class="btn btn-primary" data-i18n="playNow">게임 시작</button>
+          </div>
+        </div>
+
+        <!-- Xiangqi -->
+        <div class="game-card" data-game="xiangqi">
+          <div class="game-card-preview" id="preview-xiangqi"></div>
+          <div class="game-card-body">
+            <div class="game-card-origin">China</div>
+            <div class="game-card-title">
+              <span data-i18n="gameXiangqi">중국 샹치 (象棋)</span>
+              <span style="font-size:0.95rem; color:var(--text-muted);">9×10</span>
+            </div>
+            <p class="game-card-desc" data-i18n="descXiangqi">초하한계(楚河漢界) 도하 규칙, 포의 포격, 궁성 수비, 비장(飛將) 금지 규칙의 중국 장기.</p>
+            <button class="btn btn-primary" data-i18n="playNow">게임 시작</button>
+          </div>
+        </div>
+
+        <!-- Chaturanga -->
+        <div class="game-card" data-game="chaturanga">
+          <div class="game-card-preview" id="preview-chaturanga"></div>
+          <div class="game-card-body">
+            <div class="game-card-origin">Ancient India</div>
+            <div class="game-card-title">
+              <span data-i18n="gameChaturanga">고대 인도 차투랑가 (Chaturanga)</span>
+              <span style="font-size:0.95rem; color:var(--text-muted);">8×8</span>
+            </div>
+            <p class="game-card-desc" data-i18n="descChaturanga">모든 체스류 게임의 기원. 신성한 아슈타파다 말판에서 펼쳐지는 6세기 고대 인도 체스.</p>
+            <button class="btn btn-primary" data-i18n="playNow">게임 시작</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- VIEW 2: In-Game Screen -->
+  <main id="game-view" class="hidden">
+    <div class="game-layout">
+      
+      <!-- Side controls / Info -->
+      <aside class="side-panel">
+        <div class="top-controls">
+          <button class="btn btn-sm" id="btn-back-menu" data-i18n="backToMenu">← 메뉴로</button>
+          <button class="btn btn-sm" id="btn-restart" data-i18n="newGame">새 게임</button>
+          <button class="btn btn-sm" id="btn-undo" data-i18n="undo">무르기</button>
+          <button class="btn btn-sm btn-gold" id="btn-rules" data-i18n="howToPlay">규칙 설명</button>
+          <button class="btn btn-sm btn-primary hidden" id="btn-pass-turn" data-i18n="passTurn">한수 쉼</button>
+        </div>
+
+        <div id="ai-controls-box" class="ai-control-bar hidden">
+          <span style="font-weight:700; color:var(--accent-blue);" data-i18n="difficultyLabel">AI 난이도</span>
+          <select id="select-ai-difficulty" class="ai-select">
+            <option value="easy" data-i18n="diffEasy">쉬움 (1수 탐색)</option>
+            <option value="normal" data-i18n="diffNormal" selected>보통 (2수 탐색)</option>
+            <option value="hard" data-i18n="diffHard">어려움 (3수 탐색)</option>
+          </select>
+        </div>
+
+        <div id="game-status-box"></div>
+
+        <div>
+          <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:4px;" data-i18n="moveHistory">기보 기록</div>
+          <div class="history-card" id="history-container">
+            <div style="color:var(--text-muted); text-align:center; padding:8px;" data-i18n="noMovesYet">기록 없음</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center Board Wrapper -->
+      <div class="board-container-wrapper">
+        
+        <!-- Player 2 (Top) Banner -->
+        <div class="player-banner" id="banner-player2">
+          <div class="player-info">
+            <span class="player-badge" id="badge-p2"></span>
+            <span id="name-p2">Player 2</span>
+          </div>
+          <div id="status-p2" style="font-size:0.8rem; color:var(--text-muted);"></div>
+        </div>
+
+        <!-- Shogi Top Player Hand (Gote) -->
+        <div class="shogi-hand hidden" id="hand-top"></div>
+
+        <!-- Board SVG Mount -->
+        <div class="board-svg-wrap" id="board-mount"></div>
+
+        <!-- Shogi Bottom Player Hand (Sente) -->
+        <div class="shogi-hand hidden" id="hand-bottom"></div>
+
+        <!-- Player 1 (Bottom) Banner -->
+        <div class="player-banner" id="banner-player1">
+          <div class="player-info">
+            <span class="player-badge" id="badge-p1"></span>
+            <span id="name-p1">Player 1</span>
+          </div>
+          <div id="status-p1" style="font-size:0.8rem; color:var(--text-muted);"></div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Modals -->
+  <div id="modal-container" class="modal-overlay hidden">
+    <div class="modal-content" id="modal-content-box"></div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. I18N DICTIONARY & STATE
+       ===================================================================== */
+    let currentLang = 'ko';
+    let soundEnabled = true;
+    let muteEngineAudio = false;
+
+    const I18N = {
+      en: {
+        menuTitle: "5 Traditional Board Games",
+        menuSubtitle: "Two players on one device (local hot-seat). Select a game to play:",
+        gameChess: "Western Chess",
+        descChess: "Standard Western chess with castling, en passant, promotion, and checkmate.",
+        gameJanggi: "Janggi (Korean Chess)",
+        descJanggi: "Korean chess with jumping cannons, horse/elephant blocks, palace diagonals, setup choices, and pass turn.",
+        gameShogi: "Shogi (Japanese Chess)",
+        descShogi: "Japanese chess with piece drops from captured hand, mid-board promotions, and drop check rules.",
+        gameXiangqi: "Xiangqi (Chinese Chess)",
+        descXiangqi: "Chinese chess featuring the river boundary, jumping cannons, palace guards, and the flying general rule.",
+        gameChaturanga: "Chaturanga (Indian Chess)",
+        descChaturanga: "The 6th-century Indian ancestor of all chess on the sacred uncheckered Ashtapada board.",
+        playNow: "Play Game",
+        backToMenu: "← Menu",
+        newGame: "New Game",
+        undo: "Undo",
+        howToPlay: "Rules",
+        passTurn: "Pass Turn",
+        moveHistory: "Move History",
+        noMovesYet: "No moves yet",
+        turn: "Turn",
+        check: "Check!",
+        checkmate: "Checkmate!",
+        stalemate: "Stalemate!",
+        winner: "Wins!",
+        draw: "Draw!",
+        passedTurn: "passed turn",
+        playAgain: "Play Again",
+        close: "Close",
+        confirm: "Confirm",
+        cancel: "Cancel",
+        promoteTitle: "Choose Promotion",
+        promotePrompt: "Promote this piece?",
+        promoteYes: "Promote (成)",
+        promoteNo: "Keep Original (不成)",
+        queen: "Queen",
+        rook: "Rook",
+        bishop: "Bishop",
+        knight: "Knight",
+        // Janggi Setup
+        janggiSetupTitle: "Choose Starting Formation (상차림)",
+        choSetup: "Cho (Blue / 1st):",
+        hanSetup: "Han (Red / 2nd):",
+        formation_MSMS: "Horse-Elephant-Horse-Elephant (마상마상)",
+        formation_SMSM: "Elephant-Horse-Elephant-Horse (상마상마)",
+        formation_MSSM: "Inner Elephants (마상상마)",
+        formation_SMMS: "Inner Horses (상마마상)",
+        startGame: "Start Game",
+        // Player titles
+        white: "White",
+        black: "Black",
+        cho: "Cho (楚 - Blue)",
+        han: "Han (漢 - Red)",
+        sente: "Sente (先手 - First)",
+        gote: "Gote (後手 - Second)",
+        red: "Red (帥/紅)",
+        blackSide: "Black (將/黑)",
+        rajaRed: "Raja Red",
+        rajaBlack: "Raja Black",
+        // AI & Mode Setup
+        setupGameTitle: "Game Mode Setup",
+        modeLabel: "Game Mode",
+        modePvP: "2 Players (Hot-Seat)",
+        modeAI: "vs Computer (Minimax AI)",
+        difficultyLabel: "AI Difficulty",
+        diffEasy: "Easy (Depth 1)",
+        diffNormal: "Normal (Depth 2)",
+        diffHard: "Hard (Depth 3)",
+        playAsLabel: "Play As",
+        playFirst: "First Player",
+        playSecond: "Second Player",
+        aiThinking: "AI is thinking...",
+        aiBadge: "AI",
+        // Rules dialogs
+        rulesChessTitle: "Western Chess Rules",
+        rulesChessBody: `<h3>Objective</h3><p>Checkmate the opponent's King.</p><h3>Special Rules</h3><ul><li><strong>Castling:</strong> If neither the King nor the chosen Rook has moved, and squares between are empty with no squares under check.</li><li><strong>En Passant:</strong> If an enemy pawn advances two squares past yours, you can capture it diagonally on the very next turn.</li><li><strong>Promotion:</strong> A pawn reaching the opposite 8th rank promotes to a Queen, Rook, Bishop, or Knight.</li><li><strong>Stalemate:</strong> If a player has no legal moves and is not in check, the game is a draw.</li></ul>`,
+        rulesJanggiTitle: "Janggi (Korean Chess) Rules",
+        rulesJanggiBody: `<h3>Objective</h3><p>Checkmate the enemy General (楚/漢).</p><h3>Key Rules</h3><ul><li><strong>Starting Formations (상차림):</strong> Players can switch the positions of Horses (馬) and Elephants (象) at the start.</li><li><strong>The Palace:</strong> Generals and Guards (士) cannot leave their 3×3 palace. Chariots, Cannons, and Soldiers may move along palace diagonal lines.</li><li><strong>Cannon (包):</strong> Must jump over exactly one piece to move or capture. Cannot jump over another Cannon, nor capture a Cannon.</li><li><strong>Elephant (象):</strong> Moves 1 orthogonal step then 2 diagonal steps. The intermediate orthogonal and diagonal steps must be empty (blocked by pieces).</li><li><strong>Soldier (卒/兵):</strong> Moves 1 step forward or sideways. Never backwards. Can advance along palace diagonals.</li><li><strong>Pass Turn:</strong> You may pass your turn if not in check.</li></ul>`,
+        rulesShogiTitle: "Shogi (Japanese Chess) Rules",
+        rulesShogiBody: `<h3>Objective</h3><p>Checkmate the opponent's King (玉/王).</p><h3>Key Rules</h3><ul><li><strong>Drops (打):</strong> Pieces you capture go to your hand and can be dropped onto any empty square as your turn.</li><li><strong>Promotion:</strong> Ranks 1–3 for Sente and ranks 7–9 for Gote are promotion zones. Moves inside or into this zone allow promotion. (Pawn, Lance, Knight must promote on last ranks).</li><li><strong>Drop Restrictions:</strong> Cannot drop a piece with no legal moves. <em>Nifu:</em> You cannot drop a pawn into a column that already has an unpromoted friendly pawn. <em>Uchifuzume:</em> A pawn drop cannot deliver immediate checkmate.</li></ul>`,
+        rulesXiangqiTitle: "Xiangqi (Chinese Chess) Rules",
+        rulesXiangqiBody: `<h3>Objective</h3><p>Checkmate or stalemate the enemy General (帥/將).</p><h3>Key Rules</h3><ul><li><strong>The River:</strong> Elephants (相/象) cannot cross the river. Soldiers (兵/卒) move only forward until crossing the river, after which they can also move sideways.</li><li><strong>Cannon (炮/砲):</strong> Moves like a chariot, but must jump over exactly one piece (screen) to capture.</li><li><strong>Palace & Flying General:</strong> Generals and Advisors (仕/士) cannot leave the 3×3 palace. The two Generals may never face each other on the same open file without an intervening piece (Flying General rule).</li><li><strong>Horse:</strong> 1 orthogonal + 1 diagonal step; blocked if adjacent orthogonal point is occupied.</li><li><strong>Stalemate:</strong> A player with no legal moves loses!</li></ul>`,
+        rulesChaturangaTitle: "Chaturanga Rules",
+        rulesChaturangaBody: `<h3>Objective</h3><p>Checkmate the enemy Raja (King) or Bare the King (capture all non-king enemy pieces).</p><h3>Traditional Reconstruction</h3><ul><li><strong>Board:</strong> 8×8 Ashtapada board with sacred marked squares.</li><li><strong>Raja (King):</strong> Moves 1 square in any direction. No castling.</li><li><strong>Mantri (Counselor):</strong> Moves 1 square diagonally (Ferz).</li><li><strong>Gaja (Elephant):</strong> Jumps exactly 2 squares diagonally, leaping over any intermediate square.</li><li><strong>Ashva (Horse):</strong> Moves like a chess knight.</li><li><strong>Ratha (Chariot):</strong> Moves like a chess rook.</li><li><strong>Padati (Pawn):</strong> Moves 1 step forward, captures 1 step diagonally forward. No initial 2-step move. No en passant. Promotes to Mantri on reaching the opposite 8th rank.</li><li><strong>Win by Baring:</strong> If you capture your opponent's last remaining piece besides their Raja, you win!</li></ul>`
+      },
+      ko: {
+        menuTitle: "전통 보드게임 5종 모음",
+        menuSubtitle: "하나의 기기에서 두 명이 번갈아 두는 2인 대전(핫시트). 플레이할 게임을 선택하세요:",
+        gameChess: "서양 체스 (Chess)",
+        descChess: "캐슬링, 앙파상, 폰 프로모션 및 체크메이트 규칙이 완벽 구현된 클래식 서양 장기.",
+        gameJanggi: "한국 장기 (Janggi)",
+        descJanggi: "포의 도약, 마/상의 멱, 궁성 대각선 이동, 상차림 선택, 한수 쉼이 가능한 한국 장기.",
+        gameShogi: "일본 쇼기 (将棋)",
+        descShogi: "잡은 말을 재배치하는 드롭(打ち), 적진 프로모션, 이보(二歩) 금지 규칙의 일본 장기.",
+        gameXiangqi: "중국 샹치 (象棋)",
+        descXiangqi: "초하한계(楚河漢界) 도하 규칙, 포의 포격, 궁성 수비, 비장(飛將) 금지 규칙의 중국 장기.",
+        gameChaturanga: "고대 인도 차투랑가 (Chaturanga)",
+        descChaturanga: "모든 체스류 게임의 기원. 신성한 아슈타파다 말판에서 펼쳐지는 6세기 고대 인도 체스.",
+        playNow: "게임 시작",
+        backToMenu: "← 메뉴로",
+        newGame: "새 게임",
+        undo: "무르기",
+        howToPlay: "규칙 설명",
+        passTurn: "한수 쉼",
+        moveHistory: "기보 기록",
+        noMovesYet: "기록 없음",
+        turn: "차례",
+        check: "장군 / 체크!",
+        checkmate: "외통수 (체크메이트)!",
+        stalemate: "스테일메이트 (무승부)!",
+        winner: "승리!",
+        draw: "무승부!",
+        passedTurn: "한수를 쉬었습니다",
+        playAgain: "다시 하기",
+        close: "닫기",
+        confirm: "확인",
+        cancel: "취소",
+        promoteTitle: "승급할 기물 선택",
+        promotePrompt: "말을 승급하시겠습니까?",
+        promoteYes: "승급함 (成)",
+        promoteNo: "승급 안 함 (不成)",
+        queen: "퀸 (Queen)",
+        rook: "룩 (Rook)",
+        bishop: "비숍 (Bishop)",
+        knight: "나이트 (Knight)",
+        // Janggi Setup
+        janggiSetupTitle: "시작 상차림 선택",
+        choSetup: "초(楚 - 선수 / 청색):",
+        hanSetup: "한(漢 - 후수 / 홍색):",
+        formation_MSMS: "마상마상 (왼쪽 마)",
+        formation_SMSM: "상마상마 (왼쪽 상)",
+        formation_MSSM: "마상상마 (안상차림)",
+        formation_SMMS: "상마마상 (안마차림)",
+        startGame: "대국 시작",
+        // Player titles
+        white: "백 (White)",
+        black: "흑 (Black)",
+        cho: "초 (楚 - 선수)",
+        han: "한 (漢 - 후수)",
+        sente: "선수 (先手 / 흑)",
+        gote: "후수 (後手 / 백)",
+        red: "홍 (帥/紅 - 선수)",
+        blackSide: "흑 (將/黑 - 후수)",
+        rajaRed: "라자 홍 (Raja Red)",
+        rajaBlack: "라자 흑 (Raja Black)",
+        // AI & Mode Setup
+        setupGameTitle: "대전 모드 및 난이도 설정",
+        modeLabel: "대전 모드",
+        modePvP: "2인 대전 (한 기기)",
+        modeAI: "컴퓨터 대전 (내장 Minimax AI)",
+        difficultyLabel: "AI 난이도",
+        diffEasy: "쉬움 (1수 탐색)",
+        diffNormal: "보통 (2수 탐색)",
+        diffHard: "어려움 (3수 탐색)",
+        playAsLabel: "내 진영 선택",
+        playFirst: "선공 (먼저 두기)",
+        playSecond: "후공 (나중에 두기)",
+        aiThinking: "컴퓨터가 생각 중입니다...",
+        aiBadge: "AI",
+        // Rules dialogs
+        rulesChessTitle: "서양 체스 규칙",
+        rulesChessBody: `<h3>승리 목표</h3><p>상대방의 킹을 체크메이트(외통수)하면 승리합니다.</p><h3>특수 규칙</h3><ul><li><strong>캐슬링:</strong> 킹과 룩이 한 번도 움직이지 않았고, 사이가 비어 있으며, 킹이 지나는 칸이 공격받지 않을 때 킹을 두 칸 옮기며 룩을 넘깁니다.</li><li><strong>앙파상:</strong> 상대 폰이 두 칸 전진하여 내 폰 옆에 왔을 때, 바로 다음 턴에 대각선으로 지나친 칸으로 잡을 수 있습니다.</li><li><strong>프로모션:</strong> 폰이 상대 끝선(8랭크)에 도달하면 퀸, 룩, 비숍, 나이트 중 하나로 승급합니다.</li><li><strong>스테일메이트:</strong> 체크 상태가 아닌데 합법적인 수가 없으면 무승부가 됩니다.</li></ul>`,
+        rulesJanggiTitle: "한국 장기 규칙",
+        rulesJanggiBody: `<h3>승리 목표</h3><p>상대방의 궁(楚/漢)을 장군(외통)으로 잡으면 승리합니다.</p><h3>핵심 규칙</h3><ul><li><strong>상차림 선택:</strong> 대국 전 마(馬)와 상(象)의 좌우 배치를 4가지 형태 중 자유롭게 선택합니다.</li><li><strong>궁성:</strong> 궁과 사(士)는 3×3 궁성을 벗어날 수 없습니다. 차, 포, 졸도 궁성 내 대각선을 따라 대각선으로 이동할 수 있습니다.</li><li><strong>포(包):</strong> 반드시 기물 하나를 넘어야만 이동하거나 잡을 수 있습니다. 포끼리는 서로 넘을 수 없으며, 상대 포를 잡을 수 없습니다.</li><li><strong>상(象):</strong> 앞으로 1칸 직진 후 대각선으로 2칸 전진합니다. 중간 경유지 2곳에 말이 있으면 멱이 막혀 갈 수 없습니다.</li><li><strong>졸/병(卒/兵):</strong> 앞으로 1칸 또는 좌우로 1칸 이동합니다. 뒤로는 갈 수 없습니다. 적 궁성에선 대각선 전진도 가능합니다.</li><li><strong>한수 쉼:</strong> 장군을 받지 않은 상태라면 자신의 턴에 '한수 쉼'을 할 수 있습니다.</li></ul>`,
+        rulesShogiTitle: "일본 쇼기 (将棋) 규칙",
+        rulesShogiBody: `<h3>승리 목표</h3><p>상대의 옥장(玉将/王将)을 체크메이트하면 승리합니다.</p><h3>핵심 규칙</h3><ul><li><strong>말 재사용 (打):</strong> 잡은 상대의 말은 자신의 말(持ち駒)이 되어, 언제든 빈칸에 내려놓을 수 있습니다.</li><li><strong>프로모션 (成):</strong> 적진 3단(1~3단 또는 7~9단)에 진입하거나 안에서 이동할 때 승급할 수 있습니다. (보병, 향차, 계마는 더 갈 수 없는 끝에 가면 강제 승급).</li><li><strong>착수 금지 규칙:</strong><br>- <em>이보(二歩):</em> 같은 열에 승급하지 않은 자신의 보(歩)가 이미 있다면 또 보를 둘 수 없습니다.<br>- <em>타보채외통(打ち歩詰め):</em> 손에 든 보를 내려놓으면서 즉시 외통을 거는 것은 금지됩니다.</li></ul>`,
+        rulesXiangqiTitle: "중국 샹치 (象棋) 규칙",
+        rulesXiangqiBody: `<h3>승리 목표</h3><p>상대 장수(帥/將)를 외통(체크메이트) 또는 곤수(스테일메이트)로 몰면 승리합니다.</p><h3>핵심 규칙</h3><ul><li><strong>초하한계 (강):</strong> 상(相/象)은 강을 건널 수 없습니다. 병/졸(兵/卒)은 강을 건너기 전엔 직진만 가능하며, 건넌 후에는 좌우로도 1칸씩 이동 가능합니다.</li><li><strong>포(炮/砲):</strong> 평소에는 차처럼 직진하지만, 상대를 잡을 때는 반드시 아군/적군 기물 하나(포가)를 뛰어넘어야 합니다.</li><li><strong>비장(飛將) 금지:</strong> 두 장수가 같은 세로선 상에서 사이에 아무 기물도 없이 마주 보는 것은 금지됩니다.</li><li><strong>마(馬)의 멱:</strong> 직진 1칸 + 대각선 1칸으로 가며, 바로 앞 칸에 말이 있으면 멱이 막힙니다.</li><li><strong>스테일메이트 패배:</strong> 둘 수 있는 합법 수가 없는 플레이어는 패배합니다!</li></ul>`,
+        rulesChaturangaTitle: "고대 인도 차투랑가 규칙",
+        rulesChaturangaBody: `<h3>승리 목표</h3><p>상대 라자(왕)를 체크메이트하거나, 상대의 라자를 제외한 모든 말을 다 잡아 고립시키면(Baring the King) 승리합니다.</p><h3>전통 복원 규칙</h3><ul><li><strong>말판:</strong> 격자 무늬가 없고 신성한 X 표시가 새겨진 8×8 아슈타파다 말판을 사용합니다.</li><li><strong>라자 (Raja - 왕):</strong> 사방 1칸 이동합니다. 캐슬링은 없습니다.</li><li><strong>만트리 (Mantri - 참모):</strong> 대각선 1칸만 이동합니다 (고대 페르츠).</li><li><strong>가자 (Gaja - 전투 코끼리):</strong> 대각선으로 정확히 2칸을 뛰어넘어 이동합니다. 사이에 말이 있어도 건너뜁니다.</li><li><strong>아슈바 (Ashva - 기병):</strong> 체스의 나이트와 동일하게 이동합니다.</li><li><strong>라타 (Ratha - 전차):</strong> 체스의 룩과 동일하게 전후좌우로 이동합니다.</li><li><strong>파다티 (Padati - 보병):</strong> 앞으로 1칸 이동하며 대각선 앞으로 1칸 잡습니다. 2칸 전진 및 앙파상은 없습니다. 끝선에 도달하면 만트리로 승급합니다.</li></ul>`
+      }
+    };
+
+    function t(key) {
+      return (I18N[currentLang] && I18N[currentLang][key]) || (I18N['en'] && I18N['en'][key]) || key;
+    }
+
+    function updateLanguageUI() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key);
+      });
+      document.getElementById('lang-indicator').textContent = currentLang === 'ko' ? 'English' : '한국어';
+      if (activeGameEngine && !activeGameEngine.isGameOver) {
+        updateGameHeaderUI();
+      }
+    }
+
+    /* =====================================================================
+       2. SYNTHETIC SOUND EFFECTS (Web Audio API)
+       ===================================================================== */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+      }
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+      playMove() {
+        if (!soundEnabled || muteEngineAudio) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(440, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(120, this.ctx.currentTime + 0.08);
+        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.08);
+      }
+      playCapture() {
+        if (!soundEnabled || muteEngineAudio) return;
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(180, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(60, this.ctx.currentTime + 0.14);
+        gain.gain.setValueAtTime(0.35, this.ctx.currentTime);
+        gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.14);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.14);
+      }
+      playCheck() {
+        if (!soundEnabled || muteEngineAudio) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.2, now + i * 0.07);
+          gain.gain.linearRampToValueAtTime(0.01, now + i * 0.07 + 0.15);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.15);
+        });
+      }
+      playVictory() {
+        if (!soundEnabled || muteEngineAudio) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [440, 554.37, 659.25, 880].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.1);
+          gain.gain.setValueAtTime(0.3, now + i * 0.1);
+          gain.gain.linearRampToValueAtTime(0.01, now + i * 0.1 + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.1);
+          osc.stop(now + i * 0.1 + 0.25);
+        });
+      }
+    }
+    const audio = new SoundFX();
+
+    /* =====================================================================
+       3. SVG PIECE & BOARD RENDERERS
+       ===================================================================== */
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+    const SVGShapes = {
+      // Staunton Chess Pieces
+      chessPiece(type, color, size = 45) {
+        const isWhite = color === 'white';
+        const fill = isWhite ? '#f8fafc' : '#1e293b';
+        const stroke = isWhite ? '#0f172a' : '#f8fafc';
+        const accent = isWhite ? '#cbd5e1' : '#475569';
+        let path = '';
+        switch (type) {
+          case 'K':
+            path = `
+              <path d="M22.5 5v5m-2.5-2.5h5" stroke="${stroke}" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 36h21v3H12z M14 33h17v3H14z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M15 33c0-6 4-10 7.5-10s7.5 4 7.5 10z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="15" r="4.5" fill="${accent}" stroke="${stroke}"/>
+              <path d="M15 17c2-3 5-4 7.5-4s5.5 1 7.5 4" stroke="${stroke}" fill="none"/>
+            `;
+            break;
+          case 'Q':
+            path = `
+              <circle cx="9" cy="13" r="1.5" fill="${stroke}"/>
+              <circle cx="15.5" cy="10" r="1.5" fill="${stroke}"/>
+              <circle cx="22.5" cy="8.5" r="1.5" fill="${stroke}"/>
+              <circle cx="29.5" cy="10" r="1.5" fill="${stroke}"/>
+              <circle cx="36" cy="13" r="1.5" fill="${stroke}"/>
+              <path d="M11 36h23v3H11z M13 33h19v3H13z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M13 33l-3-18 6.5 6 6-9 6 9 6.5-6-3 18z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M17 27c2-1 4-1.5 5.5-1.5s3.5.5 5.5 1.5" stroke="${stroke}" fill="none"/>
+            `;
+            break;
+          case 'R':
+            path = `
+              <path d="M12 36h21v3H12z M14 33h17v3H14z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M15 33l1.5-16h12l1.5 16z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M13 17h19v-6h-3.5v3h-3v-3h-4v3h-3v-3H13z" fill="${fill}" stroke="${stroke}"/>
+            `;
+            break;
+          case 'B':
+            path = `
+              <path d="M13 36h19v3H13z M15 33h15v3H15z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M16 33c0-5 2-9 6.5-11s6.5 6 6.5 11z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="12" r="6" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="5" r="1.5" fill="${stroke}"/>
+              <path d="M20 10l5 5 M25 10l-5 5" stroke="${stroke}" stroke-width="1.2"/>
+            `;
+            break;
+          case 'N':
+            path = `
+              <path d="M13 36h19v3H13z M15 33h15v3H15z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M15 33c0-6 2-10 4-13-3 0-5.5-2.5-5.5-4 0-2 2-3 3-3 0-2 2-4 5-4 4 0 7 3 9 7 2 4 1 8 0.5 11l1.5 6z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="17.5" cy="17" r="1.2" fill="${stroke}"/>
+              <path d="M20 22c2-1 4-1 6 0" stroke="${stroke}"/>
+            `;
+            break;
+          case 'P':
+            path = `
+              <path d="M14 36h17v3H14z M16 33h13v3H16z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M17 33c0-5 2-8 5.5-8s5.5 3 5.5 8z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="17" r="5" fill="${fill}" stroke="${stroke}"/>
+            `;
+            break;
+        }
+        return `<g class="svg-piece" transform="translate(${(45-size)/2},${(45-size)/2}) scale(${size/45})">${path}</g>`;
+      },
+
+      // Janggi Octagonal Piece with Hanja
+      janggiPiece(hanja, side, tier = 'M', size = 46) {
+        const scale = tier === 'L' ? 1.0 : (tier === 'M' ? 0.88 : 0.76);
+        const isCho = side === 'cho';
+        const polyPoints = "14,0 36,0 50,14 50,36 36,50 14,50 0,36 0,14";
+        const bgGrad = isCho ? 'url(#janggiChoGrad)' : 'url(#janggiHanGrad)';
+        const borderColor = isCho ? '#2dd4bf' : '#f87171';
+        const textColor = isCho ? '#2dd4bf' : '#fb7185';
+        const textShadow = isCho ? '#0f766e' : '#991b1b';
+
+        return `
+          <g class="svg-piece" transform="translate(25,25) scale(${scale}) translate(-25,-25)">
+            <polygon points="${polyPoints}" fill="${bgGrad}" stroke="${borderColor}" stroke-width="2.2" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.5))"/>
+            <polygon points="15,3 35,3 47,15 47,35 35,47 15,47 3,35 3,15" fill="none" stroke="${borderColor}" stroke-width="0.8" opacity="0.6"/>
+            <text x="25" y="32" font-family="var(--font-hanja)" font-weight="900" font-size="22" text-anchor="middle" fill="${textColor}" style="filter: drop-shadow(1px 1px 2px ${textShadow});">${esc(hanja)}</text>
+          </g>
+        `;
+      },
+
+      // Shogi Wooden Pentagon Tile with Kanji
+      shogiPiece(kanji, isGote, isPromoted = false, size = 46) {
+        const rot = isGote ? 180 : 0;
+        const textColor = isPromoted ? '#ef4444' : '#f8fafc';
+        const textShadow = isPromoted ? 'rgba(239, 68, 68, 0.5)' : 'rgba(0,0,0,0.8)';
+        const points = "25,3 45,14 41,47 9,47 5,14";
+        return `
+          <g class="svg-piece" transform="translate(25,25) rotate(${rot}) translate(-25,-25)">
+            <polygon points="${points}" fill="url(#shogiWoodGrad)" stroke="#c8965a" stroke-width="1.8" filter="drop-shadow(0 3px 4px rgba(0,0,0,0.6))"/>
+            <polygon points="25,6 42,16 38,44 12,44 8,16" fill="none" stroke="#d4a373" stroke-width="0.7" opacity="0.4"/>
+            <text x="25" y="${kanji.length > 1 ? 26 : 32}" font-family="var(--font-hanja)" font-weight="900" font-size="${kanji.length > 1 ? 15 : 20}" text-anchor="middle" fill="${textColor}" style="filter: drop-shadow(1px 1px 2px ${textShadow}); letter-spacing:-1px;">${esc(kanji)}</text>
+          </g>
+        `;
+      },
+
+      // Xiangqi Circular Disc with Chinese Character
+      xiangqiPiece(char, side, size = 46) {
+        const isRed = side === 'red';
+        const bgGrad = isRed ? 'url(#xqRedDiscGrad)' : 'url(#xqBlackDiscGrad)';
+        const rimColor = isRed ? '#ef4444' : '#94a3b8';
+        const textColor = isRed ? '#fca5a5' : '#f1f5f9';
+        const shadow = isRed ? '#7f1d1d' : '#0f172a';
+        return `
+          <g class="svg-piece">
+            <circle cx="25" cy="25" r="21" fill="${bgGrad}" stroke="${rimColor}" stroke-width="2" filter="drop-shadow(0 3px 5px rgba(0,0,0,0.6))"/>
+            <circle cx="25" cy="25" r="17.5" fill="none" stroke="${rimColor}" stroke-width="0.8" opacity="0.6"/>
+            <text x="25" y="32" font-family="var(--font-hanja)" font-weight="900" font-size="20" text-anchor="middle" fill="${textColor}" style="filter: drop-shadow(1px 1px 2px ${shadow});">${esc(char)}</text>
+          </g>
+        `;
+      },
+
+      // Chaturanga Ancient Indian Pieces
+      chaturangaPiece(type, color, size = 45) {
+        const isRed = color === 'red';
+        const fill = isRed ? '#dc2626' : '#334155';
+        const stroke = isRed ? '#fef08a' : '#94a3b8';
+        const accent = isRed ? '#f59e0b' : '#64748b';
+        let path = '';
+        switch (type) {
+          case 'Raja':
+            path = `
+              <path d="M12 36h21v3H12z M14 33h17v3H14z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M15 33c1-7 3-12 7.5-12s6.5 5 7.5 12z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M14 20l4-9 4.5 5 4.5-5 4 9z" fill="${accent}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="6" r="2.5" fill="${stroke}"/>
+            `;
+            break;
+          case 'Mantri':
+            path = `
+              <path d="M13 36h19v3H13z M15 33h15v3H15z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M16 33c0-6 2-11 6.5-11s6.5 5 6.5 11z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="15" r="6" fill="${accent}" stroke="${stroke}"/>
+              <path d="M22.5 9v-4 M20.5 7h4" stroke="${stroke}" stroke-width="1.5"/>
+            `;
+            break;
+          case 'Gaja':
+            path = `
+              <path d="M11 36h23v3H11z M13 33h19v3H13z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M14 33c0-6 2-12 6-15 3-2 8-2 11 1 2 2 3 6 3 14z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M14 22c-3 2-4 5-3 9 M15 25c-2 2-3 4-2 7" stroke="${stroke}" stroke-width="1.8" fill="none"/>
+              <path d="M28 22l5 4-5 1z" fill="#f8fafc" stroke="${stroke}"/>
+              <circle cx="25" cy="18" r="1.5" fill="${stroke}"/>
+            `;
+            break;
+          case 'Ashva':
+            path = `
+              <path d="M13 36h19v3H13z M15 33h15v3H15z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M16 33c0-5 2-9 4-12-2 0-4-2-4-4 0-2 2-3 3-3 0-2 2-4 5-4 4 0 7 3 9 7 2 4 1 8 0.5 11l1.5 5z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="18.5" cy="17" r="1.3" fill="${stroke}"/>
+            `;
+            break;
+          case 'Ratha':
+            path = `
+              <path d="M11 36h23v3H11z M13 33h19v3H13z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M14 33l2-16h13l2 16z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="24" r="5" fill="${accent}" stroke="${stroke}"/>
+              <path d="M22.5 19v10 M17.5 24h10" stroke="${stroke}"/>
+              <path d="M13 17h19v-4H13z" fill="${fill}" stroke="${stroke}"/>
+            `;
+            break;
+          case 'Padati':
+            path = `
+              <path d="M14 36h17v3H14z M16 33h13v3H16z" fill="${fill}" stroke="${stroke}"/>
+              <path d="M17 33c0-5 2-8 5.5-8s5.5 3 5.5 8z" fill="${fill}" stroke="${stroke}"/>
+              <circle cx="22.5" cy="17" r="4.5" fill="${fill}" stroke="${stroke}"/>
+              <path d="M27 10l3 26" stroke="${stroke}" stroke-width="1.5"/>
+            `;
+            break;
+        }
+        return `<g class="svg-piece" transform="translate(${(45-size)/2},${(45-size)/2}) scale(${size/45})">${path}</g>`;
+      }
+    };
+
+    const SVGDefs = `
+      <defs>
+        <linearGradient id="janggiChoGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#042f2e"/>
+          <stop offset="50%" stop-color="#115e59"/>
+          <stop offset="100%" stop-color="#042f2e"/>
+        </linearGradient>
+        <linearGradient id="janggiHanGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#450a0a"/>
+          <stop offset="50%" stop-color="#991b1b"/>
+          <stop offset="100%" stop-color="#450a0a"/>
+        </linearGradient>
+        <linearGradient id="shogiWoodGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#4a3525"/>
+          <stop offset="60%" stop-color="#362316"/>
+          <stop offset="100%" stop-color="#24160c"/>
+        </linearGradient>
+        <radialGradient id="xqRedDiscGrad" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#45120d"/>
+          <stop offset="65%" stop-color="#2c0a07"/>
+          <stop offset="100%" stop-color="#170302"/>
+        </radialGradient>
+        <radialGradient id="xqBlackDiscGrad" cx="40%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#272e39"/>
+          <stop offset="65%" stop-color="#181d24"/>
+          <stop offset="100%" stop-color="#0a0c0e"/>
+        </radialGradient>
+        <linearGradient id="boardWoodJanggi" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#292018"/>
+          <stop offset="100%" stop-color="#1f1812"/>
+        </linearGradient>
+        <linearGradient id="boardWoodShogi" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2c221a"/>
+          <stop offset="100%" stop-color="#1d1610"/>
+        </linearGradient>
+        <linearGradient id="boardWoodXiangqi" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2b1f18"/>
+          <stop offset="100%" stop-color="#1d140e"/>
+        </linearGradient>
+        <linearGradient id="boardAshtapada" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2e2219"/>
+          <stop offset="100%" stop-color="#1b130c"/>
+        </linearGradient>
+      </defs>
+    `;
+
+    /* =====================================================================
+       4. GAME ENGINES IMPLEMENTATION
+       ===================================================================== */
+
+    // GAME 1: WESTERN CHESS ENGINE
+    class ChessEngine {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.board = Array(8).fill(null).map(() => Array(8).fill(null));
+        this.turn = 'white';
+        this.history = [];
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.inCheck = false;
+        this.lastMove = null;
+        this.pendingPromo = null;
+
+        this.castling = {
+          white: { K: false, QR: false, KR: false },
+          black: { K: false, QR: false, KR: false }
+        };
+        this.enPassantTarget = null;
+
+        this.initBoard();
+      }
+
+      initBoard() {
+        const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+        for (let x = 0; x < 8; x++) {
+          this.board[0][x] = { type: back[x], color: 'black' };
+          this.board[1][x] = { type: 'P', color: 'black' };
+          this.board[6][x] = { type: 'P', color: 'white' };
+          this.board[7][x] = { type: back[x], color: 'white' };
+        }
+      }
+
+      getBoardDims() {
+        return { rows: 8, cols: 8, isIntersections: false };
+      }
+
+      getPieceAt(x, y) {
+        if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
+        return this.board[y][x];
+      }
+
+      cloneBoard(b) {
+        return b.map(row => row.map(cell => cell ? { ...cell } : null));
+      }
+
+      isSquareAttacked(tx, ty, byColor, board) {
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = board[y][x];
+            if (p && p.color === byColor) {
+              if (this.canPieceAttack(x, y, tx, ty, p, board)) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      canPieceAttack(fx, fy, tx, ty, piece, board) {
+        const dx = tx - fx;
+        const dy = ty - fy;
+        const adx = Math.abs(dx);
+        const ady = Math.abs(dy);
+
+        switch (piece.type) {
+          case 'P': {
+            const fwd = piece.color === 'white' ? -1 : 1;
+            return dy === fwd && adx === 1;
+          }
+          case 'N':
+            return (adx === 1 && ady === 2) || (adx === 2 && ady === 1);
+          case 'B':
+            if (adx !== ady) return false;
+            return this.isPathClear(fx, fy, tx, ty, board);
+          case 'R':
+            if (dx !== 0 && dy !== 0) return false;
+            return this.isPathClear(fx, fy, tx, ty, board);
+          case 'Q':
+            if (adx !== ady && dx !== 0 && dy !== 0) return false;
+            return this.isPathClear(fx, fy, tx, ty, board);
+          case 'K':
+            return adx <= 1 && ady <= 1;
+        }
+        return false;
+      }
+
+      isPathClear(fx, fy, tx, ty, board) {
+        const stepX = Math.sign(tx - fx);
+        const stepY = Math.sign(ty - fy);
+        let cx = fx + stepX;
+        let cy = fy + stepY;
+        while (cx !== tx || cy !== ty) {
+          if (board[cy][cx] !== null) return false;
+          cx += stepX;
+          cy += stepY;
+        }
+        return true;
+      }
+
+      findKing(color, board = this.board) {
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = board[y][x];
+            if (p && p.type === 'K' && p.color === color) {
+              return { x, y };
+            }
+          }
+        }
+        return null;
+      }
+
+      isKingInCheck(color, board = this.board) {
+        const k = this.findKing(color, board);
+        if (!k) return false;
+        const opp = color === 'white' ? 'black' : 'white';
+        return this.isSquareAttacked(k.x, k.y, opp, board);
+      }
+
+      getPseudoMoves(fx, fy) {
+        const piece = this.board[fy][fx];
+        if (!piece || piece.color !== this.turn) return [];
+        const moves = [];
+        const color = piece.color;
+        const opp = color === 'white' ? 'black' : 'white';
+
+        const addMove = (tx, ty, promo = false, isEP = false, isCastle = false) => {
+          if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8) return;
+          const dest = this.board[ty][tx];
+          if (dest && dest.color === color) return;
+          moves.push({
+            from: { x: fx, y: fy },
+            to: { x: tx, y: ty },
+            capture: isEP || (dest && dest.color === opp),
+            promo,
+            isEP,
+            isCastle
+          });
+        };
+
+        switch (piece.type) {
+          case 'P': {
+            const fwd = color === 'white' ? -1 : 1;
+            const startRank = color === 'white' ? 6 : 1;
+            const promoRank = color === 'white' ? 0 : 7;
+
+            const ny1 = fy + fwd;
+            if (ny1 >= 0 && ny1 < 8 && !this.board[ny1][fx]) {
+              const promo = ny1 === promoRank;
+              addMove(fx, ny1, promo);
+              const ny2 = fy + 2 * fwd;
+              if (fy === startRank && !this.board[ny2][fx]) {
+                addMove(fx, ny2, false);
+              }
+            }
+            for (let dx of [-1, 1]) {
+              const nx = fx + dx;
+              if (nx >= 0 && nx < 8 && ny1 >= 0 && ny1 < 8) {
+                const target = this.board[ny1][nx];
+                if (target && target.color === opp) {
+                  addMove(nx, ny1, ny1 === promoRank);
+                } else if (this.enPassantTarget && this.enPassantTarget.x === nx && this.enPassantTarget.y === ny1) {
+                  addMove(nx, ny1, false, true);
+                }
+              }
+            }
+            break;
+          }
+          case 'N': {
+            const offsets = [[-1,-2],[-2,-1],[-2,1],[-1,2],[1,2],[2,1],[2,-1],[1,-2]];
+            for (let [ox, oy] of offsets) addMove(fx + ox, fy + oy);
+            break;
+          }
+          case 'B':
+          case 'R':
+          case 'Q': {
+            const dirs = [];
+            if (piece.type === 'B' || piece.type === 'Q') dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
+            if (piece.type === 'R' || piece.type === 'Q') dirs.push([0,-1],[0,1],[-1,0],[1,0]);
+            for (let [dx, dy] of dirs) {
+              let nx = fx + dx, ny = fy + dy;
+              while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+                const dest = this.board[ny][nx];
+                if (!dest) {
+                  addMove(nx, ny);
+                } else {
+                  if (dest.color === opp) addMove(nx, ny);
+                  break;
+                }
+                nx += dx;
+                ny += dy;
+              }
+            }
+            break;
+          }
+          case 'K': {
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx !== 0 || dy !== 0) addMove(fx + dx, fy + dy);
+              }
+            }
+            if (!this.castling[color].K && !this.isKingInCheck(color)) {
+              const y = color === 'white' ? 7 : 0;
+              // Kingside (O-O)
+              if (!this.castling[color].KR && !this.board[y][5] && !this.board[y][6]) {
+                if (!this.isSquareAttacked(5, y, opp, this.board) && !this.isSquareAttacked(6, y, opp, this.board)) {
+                  addMove(6, y, false, false, true);
+                }
+              }
+              // Queenside (O-O-O)
+              if (!this.castling[color].QR && !this.board[y][3] && !this.board[y][2] && !this.board[y][1]) {
+                if (!this.isSquareAttacked(3, y, opp, this.board) && !this.isSquareAttacked(2, y, opp, this.board)) {
+                  addMove(2, y, false, false, true);
+                }
+              }
+            }
+            break;
+          }
+        }
+        return moves;
+      }
+
+      getLegalMoves(square) {
+        if (this.isGameOver) return [];
+        const pseudo = this.getPseudoMoves(square.x, square.y);
+        const legal = [];
+
+        for (let m of pseudo) {
+          const testBoard = this.cloneBoard(this.board);
+          const movingPiece = testBoard[m.from.y][m.from.x];
+          testBoard[m.to.y][m.to.x] = movingPiece;
+          testBoard[m.from.y][m.from.x] = null;
+
+          if (m.isEP) {
+            testBoard[m.from.y][m.to.x] = null;
+          } else if (m.isCastle) {
+            const y = m.from.y;
+            if (m.to.x === 6) {
+              testBoard[y][5] = testBoard[y][7];
+              testBoard[y][7] = null;
+            } else if (m.to.x === 2) {
+              testBoard[y][3] = testBoard[y][0];
+              testBoard[y][0] = null;
+            }
+          }
+
+          if (!this.isKingInCheck(this.turn, testBoard)) {
+            legal.push(m);
+          }
+        }
+        return legal;
+      }
+
+      hasAnyLegalMoves(color) {
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = this.board[y][x];
+            if (p && p.color === color) {
+              const moves = this.getLegalMoves({ x, y });
+              if (moves.length > 0) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      makeMove(move, promoChoice = null) {
+        const piece = this.board[move.from.y][move.from.x];
+        if (!piece) return false;
+
+        if (move.promo && !promoChoice) {
+          this.pendingPromo = move;
+          return { needsPromo: true };
+        }
+
+        const stateSnapshot = {
+          board: this.cloneBoard(this.board),
+          turn: this.turn,
+          castling: JSON.parse(JSON.stringify(this.castling)),
+          enPassantTarget: this.enPassantTarget ? { ...this.enPassantTarget } : null,
+          lastMove: this.lastMove ? { ...this.lastMove } : null,
+          inCheck: this.inCheck,
+          moveDesc: this.formatNotation(move, promoChoice)
+        };
+        this.history.push(stateSnapshot);
+
+        let captured = this.board[move.to.y][move.to.x];
+        const newPiece = { ...piece };
+        if (move.promo && promoChoice) {
+          newPiece.type = promoChoice;
+        }
+        this.board[move.to.y][move.to.x] = newPiece;
+        this.board[move.from.y][move.from.x] = null;
+
+        if (move.isEP) {
+          captured = this.board[move.from.y][move.to.x];
+          this.board[move.from.y][move.to.x] = null;
+        }
+
+        if (move.isCastle) {
+          const y = move.from.y;
+          if (move.to.x === 6) {
+            this.board[y][5] = this.board[y][7];
+            this.board[y][7] = null;
+          } else if (move.to.x === 2) {
+            this.board[y][3] = this.board[y][0];
+            this.board[y][0] = null;
+          }
+        }
+
+        // Update castling rights
+        if (piece.type === 'K') this.castling[this.turn].K = true;
+        if (piece.type === 'R') {
+          if (move.from.x === 0) this.castling[this.turn].QR = true;
+          if (move.from.x === 7) this.castling[this.turn].KR = true;
+        }
+        if (captured && captured.type === 'R') {
+          const opp = this.turn === 'white' ? 'black' : 'white';
+          const oppBack = opp === 'white' ? 7 : 0;
+          if (move.to.y === oppBack) {
+            if (move.to.x === 0) this.castling[opp].QR = true;
+            if (move.to.x === 7) this.castling[opp].KR = true;
+          }
+        }
+
+        if (piece.type === 'P' && Math.abs(move.to.y - move.from.y) === 2) {
+          this.enPassantTarget = { x: move.from.x, y: (move.from.y + move.to.y) / 2 };
+        } else {
+          this.enPassantTarget = null;
+        }
+
+        this.lastMove = move;
+        this.pendingPromo = null;
+
+        this.turn = this.turn === 'white' ? 'black' : 'white';
+        this.inCheck = this.isKingInCheck(this.turn);
+
+        if (captured) audio.playCapture();
+        else audio.playMove();
+        if (this.inCheck) audio.playCheck();
+
+        if (!this.hasAnyLegalMoves(this.turn)) {
+          this.isGameOver = true;
+          if (this.inCheck) {
+            this.winner = this.turn === 'white' ? 'black' : 'white';
+            this.resultReason = 'checkmate';
+            audio.playVictory();
+          } else {
+            this.winner = 'draw';
+            this.resultReason = 'stalemate';
+          }
+        }
+
+        return true;
+      }
+
+      formatNotation(m, promo) {
+        const files = ['a','b','c','d','e','f','g','h'];
+        const from = `${files[m.from.x]}${8 - m.from.y}`;
+        const to = `${files[m.to.x]}${8 - m.to.y}`;
+        const sep = m.capture ? 'x' : '-';
+        return `${from}${sep}${to}${promo ? `=${promo}` : ''}`;
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.board = prev.board;
+        this.turn = prev.turn;
+        this.castling = prev.castling;
+        this.enPassantTarget = prev.enPassantTarget;
+        this.lastMove = prev.lastMove;
+        this.inCheck = prev.inCheck;
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.pendingPromo = null;
+        return true;
+      }
+    }
+
+
+    // GAME 2: JANGGI (KOREAN CHESS) ENGINE
+    class JanggiEngine {
+      constructor(choSetup = 'MSMS', hanSetup = 'MSMS') {
+        this.choSetup = choSetup;
+        this.hanSetup = hanSetup;
+        this.reset();
+      }
+
+      reset() {
+        this.board = Array(10).fill(null).map(() => Array(9).fill(null));
+        this.turn = 'cho';
+        this.history = [];
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.inCheck = false;
+        this.lastMove = null;
+        this.consecutivePasses = 0;
+
+        this.initBoard();
+      }
+
+      initBoard() {
+        const placeSetup = (row, color, setupStr) => {
+          const mapChar = (c) => c === 'M' ? { type: 'horse', hanja: '馬', side: color, tier: 'M' } : { type: 'elephant', hanja: '象', side: color, tier: 'M' };
+          this.board[row][1] = mapChar(setupStr[0]);
+          this.board[row][2] = mapChar(setupStr[1]);
+          this.board[row][6] = mapChar(setupStr[2]);
+          this.board[row][7] = mapChar(setupStr[3]);
+        };
+
+        // Han (Red, Row 0..3)
+        this.board[0][0] = { type: 'chariot', hanja: '車', side: 'han', tier: 'M' };
+        this.board[0][8] = { type: 'chariot', hanja: '車', side: 'han', tier: 'M' };
+        placeSetup(0, 'han', this.hanSetup);
+        this.board[0][3] = { type: 'guard', hanja: '士', side: 'han', tier: 'S' };
+        this.board[0][5] = { type: 'guard', hanja: '士', side: 'han', tier: 'S' };
+        this.board[1][4] = { type: 'general', hanja: '漢', side: 'han', tier: 'L' };
+        this.board[2][1] = { type: 'cannon', hanja: '包', side: 'han', tier: 'M' };
+        this.board[2][7] = { type: 'cannon', hanja: '包', side: 'han', tier: 'M' };
+        for (let x = 0; x <= 8; x += 2) {
+          this.board[3][x] = { type: 'soldier', hanja: '兵', side: 'han', tier: 'S' };
+        }
+
+        // Cho (Blue, Row 6..9)
+        this.board[9][0] = { type: 'chariot', hanja: '車', side: 'cho', tier: 'M' };
+        this.board[9][8] = { type: 'chariot', hanja: '車', side: 'cho', tier: 'M' };
+        placeSetup(9, 'cho', this.choSetup);
+        this.board[9][3] = { type: 'guard', hanja: '士', side: 'cho', tier: 'S' };
+        this.board[9][5] = { type: 'guard', hanja: '士', side: 'cho', tier: 'S' };
+        this.board[8][4] = { type: 'general', hanja: '楚', side: 'cho', tier: 'L' };
+        this.board[7][1] = { type: 'cannon', hanja: '包', side: 'cho', tier: 'M' };
+        this.board[7][7] = { type: 'cannon', hanja: '包', side: 'cho', tier: 'M' };
+        for (let x = 0; x <= 8; x += 2) {
+          this.board[6][x] = { type: 'soldier', hanja: '卒', side: 'cho', tier: 'S' };
+        }
+      }
+
+      getBoardDims() {
+        return { rows: 10, cols: 9, isIntersections: true };
+      }
+
+      getPieceAt(x, y) {
+        if (x < 0 || x >= 9 || y < 0 || y >= 10) return null;
+        return this.board[y][x];
+      }
+
+      cloneBoard(b) {
+        return b.map(row => row.map(cell => cell ? { ...cell } : null));
+      }
+
+      isInsidePalace(x, y, palaceSide) {
+        if (x < 3 || x > 5) return false;
+        if (palaceSide === 'han') return y >= 0 && y <= 2;
+        if (palaceSide === 'cho') return y >= 7 && y <= 9;
+        return (y >= 0 && y <= 2) || (y >= 7 && y <= 9);
+      }
+
+      getPalaceDiagonalMoves(x, y) {
+        const diagMoves = [];
+        if (x === 4 && (y === 1 || y === 8)) {
+          diagMoves.push({ x: 3, y: y - 1 }, { x: 5, y: y - 1 }, { x: 3, y: y + 1 }, { x: 5, y: y + 1 });
+        } else if ((x === 3 || x === 5) && (y === 0 || y === 2 || y === 7 || y === 9)) {
+          const cy = (y === 0 || y === 2) ? 1 : 8;
+          diagMoves.push({ x: 4, y: cy });
+        }
+        return diagMoves;
+      }
+
+      findGeneral(side, board = this.board) {
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.type === 'general' && p.side === side) {
+              return { x, y };
+            }
+          }
+        }
+        return null;
+      }
+
+      isGeneralInCheck(side, board = this.board) {
+        const gen = this.findGeneral(side, board);
+        if (!gen) return false;
+        const opp = side === 'cho' ? 'han' : 'cho';
+
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.side === opp) {
+              if (this.canPieceReach(x, y, gen.x, gen.y, p, board)) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      canPieceReach(fx, fy, tx, ty, piece, board) {
+        const pseudo = this.generatePieceMoves(fx, fy, board);
+        return pseudo.some(m => m.x === tx && m.y === ty);
+      }
+
+      generatePieceMoves(fx, fy, board) {
+        const piece = board[fy][fx];
+        if (!piece) return [];
+        const moves = [];
+        const side = piece.side;
+
+        const tryAdd = (tx, ty) => {
+          if (tx < 0 || tx >= 9 || ty < 0 || ty >= 10) return false;
+          const dest = board[ty][tx];
+          if (!dest) {
+            moves.push({ x: tx, y: ty });
+            return true;
+          }
+          if (dest.side !== side) {
+            moves.push({ x: tx, y: ty });
+          }
+          return false;
+        };
+
+        switch (piece.type) {
+          case 'general':
+          case 'guard': {
+            const myPalace = piece.side;
+            const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+            for (let [dx, dy] of dirs) {
+              const nx = fx + dx, ny = fy + dy;
+              if (this.isInsidePalace(nx, ny, myPalace)) tryAdd(nx, ny);
+            }
+            for (let d of this.getPalaceDiagonalMoves(fx, fy)) {
+              if (this.isInsidePalace(d.x, d.y, myPalace)) tryAdd(d.x, d.y);
+            }
+            break;
+          }
+
+          case 'chariot': {
+            const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+            for (let [dx, dy] of dirs) {
+              let nx = fx + dx, ny = fy + dy;
+              while (nx >= 0 && nx < 9 && ny >= 0 && ny < 10) {
+                const added = tryAdd(nx, ny);
+                if (!added) break;
+                nx += dx; ny += dy;
+              }
+            }
+            for (let palSide of ['han', 'cho']) {
+              const cy = palSide === 'han' ? 1 : 8;
+              if (fx === 4 && fy === cy) {
+                for (let d of [{ x: 3, y: cy - 1 }, { x: 5, y: cy - 1 }, { x: 3, y: cy + 1 }, { x: 5, y: cy + 1 }]) {
+                  tryAdd(d.x, d.y);
+                }
+              } else if (this.isInsidePalace(fx, fy, palSide)) {
+                const cornerDiags = {
+                  [`3,${cy-1}`]: [{ x: 4, y: cy }, { x: 5, y: cy + 1 }],
+                  [`5,${cy-1}`]: [{ x: 4, y: cy }, { x: 3, y: cy + 1 }],
+                  [`3,${cy+1}`]: [{ x: 4, y: cy }, { x: 5, y: cy - 1 }],
+                  [`5,${cy+1}`]: [{ x: 4, y: cy }, { x: 3, y: cy - 1 }]
+                };
+                const key = `${fx},${fy}`;
+                if (cornerDiags[key]) {
+                  const [center, farCorner] = cornerDiags[key];
+                  if (tryAdd(center.x, center.y) && !board[center.y][center.x]) {
+                    tryAdd(farCorner.x, farCorner.y);
+                  }
+                }
+              }
+            }
+            break;
+          }
+
+          case 'cannon': {
+            const dirs = [[0,-1],[0,1],[-1,0],[1,0]];
+            for (let [dx, dy] of dirs) {
+              let nx = fx + dx, ny = fy + dy;
+              let foundScreen = false;
+              while (nx >= 0 && nx < 9 && ny >= 0 && ny < 10) {
+                const cell = board[ny][nx];
+                if (!foundScreen) {
+                  if (cell) {
+                    if (cell.type === 'cannon') break;
+                    foundScreen = true;
+                  }
+                } else {
+                  if (!cell) {
+                    moves.push({ x: nx, y: ny });
+                  } else {
+                    if (cell.side !== side && cell.type !== 'cannon') {
+                      moves.push({ x: nx, y: ny });
+                    }
+                    break;
+                  }
+                }
+                nx += dx; ny += dy;
+              }
+            }
+
+            for (let palSide of ['han', 'cho']) {
+              const cy = palSide === 'han' ? 1 : 8;
+              const centerPiece = board[cy][4];
+              if (centerPiece && centerPiece.type !== 'cannon') {
+                const cornerPairs = [
+                  [{ x: 3, y: cy - 1 }, { x: 5, y: cy + 1 }],
+                  [{ x: 5, y: cy - 1 }, { x: 3, y: cy + 1 }]
+                ];
+                for (let [c1, c2] of cornerPairs) {
+                  if (fx === c1.x && fy === c1.y) {
+                    const dest = board[c2.y][c2.x];
+                    if (!dest || (dest.side !== side && dest.type !== 'cannon')) {
+                      moves.push({ x: c2.x, y: c2.y });
+                    }
+                  } else if (fx === c2.x && fy === c2.y) {
+                    const dest = board[c1.y][c1.x];
+                    if (!dest || (dest.side !== side && dest.type !== 'cannon')) {
+                      moves.push({ x: c1.x, y: c1.y });
+                    }
+                  }
+                }
+              }
+            }
+            break;
+          }
+
+          case 'horse': {
+            const horseMoves = [
+              { step: [0, -1], diags: [[-1, -1], [1, -1]] },
+              { step: [0, 1], diags: [[-1, 1], [1, 1]] },
+              { step: [-1, 0], diags: [[-1, -1], [-1, 1]] },
+              { step: [1, 0], diags: [[1, -1], [1, 1]] }
+            ];
+            for (let hm of horseMoves) {
+              const ox = fx + hm.step[0], oy = fy + hm.step[1];
+              if (ox >= 0 && ox < 9 && oy >= 0 && oy < 10 && !board[oy][ox]) {
+                for (let d of hm.diags) {
+                  tryAdd(ox + d[0], oy + d[1]);
+                }
+              }
+            }
+            break;
+          }
+
+          case 'elephant': {
+            const elephantMoves = [
+              { step1: [0, -1], diags: [{ diag1: [-1, -1], dest: [-1, -2] }, { diag1: [1, -1], dest: [1, -2] }] },
+              { step1: [0, 1], diags: [{ diag1: [-1, 1], dest: [-1, 2] }, { diag1: [1, 1], dest: [1, 2] }] },
+              { step1: [-1, 0], diags: [{ diag1: [-1, -1], dest: [-2, -1] }, { diag1: [-1, 1], dest: [-2, 1] }] },
+              { step1: [1, 0], diags: [{ diag1: [1, -1], dest: [2, -1] }, { diag1: [1, 1], dest: [2, 1] }] }
+            ];
+
+            for (let em of elephantMoves) {
+              const s1x = fx + em.step1[0], s1y = fy + em.step1[1];
+              if (s1x >= 0 && s1x < 9 && s1y >= 0 && s1y < 10 && !board[s1y][s1x]) {
+                for (let branch of em.diags) {
+                  const s2x = s1x + branch.diag1[0], s2y = s1y + branch.diag1[1];
+                  if (s2x >= 0 && s2x < 9 && s2y >= 0 && s2y < 10 && !board[s2y][s2x]) {
+                    const tx = fx + branch.dest[0], ty = fy + branch.dest[1];
+                    tryAdd(tx, ty);
+                  }
+                }
+              }
+            }
+            break;
+          }
+
+          case 'soldier': {
+            const fwd = side === 'cho' ? -1 : 1;
+            const oppPalace = side === 'cho' ? 'han' : 'cho';
+
+            tryAdd(fx, fy + fwd);
+            tryAdd(fx - 1, fy);
+            tryAdd(fx + 1, fy);
+
+            if (this.isInsidePalace(fx, fy, oppPalace)) {
+              if (side === 'cho') {
+                if (fy === 2 && (fx === 3 || fx === 5)) tryAdd(4, 1);
+                else if (fy === 1 && fx === 4) { tryAdd(3, 0); tryAdd(5, 0); }
+              } else {
+                if (fy === 7 && (fx === 3 || fx === 5)) tryAdd(4, 8);
+                else if (fy === 8 && fx === 4) { tryAdd(3, 9); tryAdd(5, 9); }
+              }
+            }
+            break;
+          }
+        }
+        return moves;
+      }
+
+      getLegalMoves(square) {
+        if (this.isGameOver) return [];
+        const piece = this.board[square.y][square.x];
+        if (!piece || piece.side !== this.turn) return [];
+
+        const pseudos = this.generatePieceMoves(square.x, square.y, this.board);
+        const legal = [];
+
+        for (let m of pseudos) {
+          const testBoard = this.cloneBoard(this.board);
+          testBoard[m.y][m.x] = testBoard[square.y][square.x];
+          testBoard[square.y][square.x] = null;
+
+          if (!this.isGeneralInCheck(this.turn, testBoard)) {
+            legal.push({
+              from: { x: square.x, y: square.y },
+              to: { x: m.x, y: m.y },
+              capture: !!this.board[m.y][m.x]
+            });
+          }
+        }
+        return legal;
+      }
+
+      hasAnyLegalMoves(side) {
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = this.board[y][x];
+            if (p && p.side === side) {
+              const moves = this.getLegalMoves({ x, y });
+              if (moves.length > 0) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      makeMove(move) {
+        const piece = this.board[move.from.y][move.from.x];
+        if (!piece) return false;
+
+        const stateSnapshot = {
+          board: this.cloneBoard(this.board),
+          turn: this.turn,
+          lastMove: this.lastMove ? { ...this.lastMove } : null,
+          inCheck: this.inCheck,
+          consecutivePasses: this.consecutivePasses,
+          moveDesc: `${piece.hanja} (${move.from.x},${move.from.y})→(${move.to.x},${move.to.y})`
+        };
+        this.history.push(stateSnapshot);
+
+        const captured = this.board[move.to.y][move.to.x];
+        this.board[move.to.y][move.to.x] = piece;
+        this.board[move.from.y][move.from.x] = null;
+
+        this.lastMove = move;
+        this.consecutivePasses = 0;
+
+        this.turn = this.turn === 'cho' ? 'han' : 'cho';
+        this.inCheck = this.isGeneralInCheck(this.turn);
+
+        if (captured) audio.playCapture();
+        else audio.playMove();
+        if (this.inCheck) audio.playCheck();
+
+        if (!this.hasAnyLegalMoves(this.turn)) {
+          this.isGameOver = true;
+          this.winner = this.turn === 'cho' ? 'han' : 'cho';
+          this.resultReason = 'checkmate';
+          audio.playVictory();
+        }
+
+        return true;
+      }
+
+      passTurn() {
+        if (this.isGameOver || this.inCheck) return false;
+
+        this.history.push({
+          board: this.cloneBoard(this.board),
+          turn: this.turn,
+          lastMove: this.lastMove ? { ...this.lastMove } : null,
+          inCheck: this.inCheck,
+          consecutivePasses: this.consecutivePasses,
+          moveDesc: `${this.turn === 'cho' ? '楚' : '漢'} ${t('passedTurn')}`
+        });
+
+        this.consecutivePasses++;
+        this.turn = this.turn === 'cho' ? 'han' : 'cho';
+        this.inCheck = this.isGeneralInCheck(this.turn);
+        audio.playMove();
+
+        if (this.consecutivePasses >= 2) {
+          this.isGameOver = true;
+          this.winner = 'draw';
+          this.resultReason = 'draw';
+        }
+
+        return true;
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.board = prev.board;
+        this.turn = prev.turn;
+        this.lastMove = prev.lastMove;
+        this.inCheck = prev.inCheck;
+        this.consecutivePasses = prev.consecutivePasses;
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        return true;
+      }
+    }
+
+
+    // GAME 3: SHOGI (JAPANESE CHESS) ENGINE
+    class ShogiEngine {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.board = Array(9).fill(null).map(() => Array(9).fill(null));
+        this.turn = 'sente';
+        this.hand = {
+          sente: { P: 0, L: 0, N: 0, S: 0, G: 0, B: 0, R: 0 },
+          gote: { P: 0, L: 0, N: 0, S: 0, G: 0, B: 0, R: 0 }
+        };
+        this.history = [];
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.inCheck = false;
+        this.lastMove = null;
+        this.pendingPromo = null;
+
+        this.initBoard();
+      }
+
+      initBoard() {
+        const back = ['L', 'N', 'S', 'G', 'K', 'G', 'S', 'N', 'L'];
+        for (let x = 0; x < 9; x++) {
+          this.board[0][x] = { type: back[x], player: 'gote', isPromoted: false };
+          this.board[2][x] = { type: 'P', player: 'gote', isPromoted: false };
+        }
+        this.board[1][1] = { type: 'R', player: 'gote', isPromoted: false };
+        this.board[1][7] = { type: 'B', player: 'gote', isPromoted: false };
+
+        for (let x = 0; x < 9; x++) {
+          this.board[8][x] = { type: back[x], player: 'sente', isPromoted: false };
+          this.board[6][x] = { type: 'P', player: 'sente', isPromoted: false };
+        }
+        this.board[7][7] = { type: 'R', player: 'sente', isPromoted: false };
+        this.board[7][1] = { type: 'B', player: 'sente', isPromoted: false };
+      }
+
+      getBoardDims() {
+        return { rows: 9, cols: 9, isIntersections: false };
+      }
+
+      getPieceAt(x, y) {
+        if (x < 0 || x >= 9 || y < 0 || y >= 9) return null;
+        return this.board[y][x];
+      }
+
+      cloneBoard(b) {
+        return b.map(row => row.map(cell => cell ? { ...cell } : null));
+      }
+
+      static getKanji(type, isPromoted, player) {
+        if (!isPromoted) {
+          switch (type) {
+            case 'K': return player === 'sente' ? '玉' : '王';
+            case 'R': return '飛';
+            case 'B': return '角';
+            case 'G': return '金';
+            case 'S': return '銀';
+            case 'N': return '桂';
+            case 'L': return '香';
+            case 'P': return '歩';
+          }
+        } else {
+          switch (type) {
+            case 'R': return '竜';
+            case 'B': return '馬';
+            case 'S': return '成銀';
+            case 'N': return '成桂';
+            case 'L': return '成香';
+            case 'P': return 'と';
+          }
+        }
+        return '';
+      }
+
+      findKing(player, board = this.board) {
+        for (let y = 0; y < 9; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.type === 'K' && p.player === player) return { x, y };
+          }
+        }
+        return null;
+      }
+
+      isKingInCheck(player, board = this.board) {
+        const k = this.findKing(player, board);
+        if (!k) return false;
+        const opp = player === 'sente' ? 'gote' : 'sente';
+
+        for (let y = 0; y < 9; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.player === opp) {
+              if (this.canPieceAttack(x, y, k.x, k.y, p, board)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      canPieceAttack(fx, fy, tx, ty, piece, board) {
+        const moves = this.getPseudoBoardMoves(fx, fy, board);
+        return moves.some(m => m.to.x === tx && m.to.y === ty);
+      }
+
+      getPseudoBoardMoves(fx, fy, board = this.board) {
+        const piece = board[fy][fx];
+        if (!piece) return [];
+        const moves = [];
+        const player = piece.player;
+        const fwd = player === 'sente' ? -1 : 1;
+
+        const tryAdd = (tx, ty) => {
+          if (tx < 0 || tx >= 9 || ty < 0 || ty >= 9) return false;
+          const dest = board[ty][tx];
+          if (!dest) {
+            moves.push({ from: { x: fx, y: fy }, to: { x: tx, y: ty }, capture: false });
+            return true;
+          }
+          if (dest.player !== player) {
+            moves.push({ from: { x: fx, y: fy }, to: { x: tx, y: ty }, capture: true });
+          }
+          return false;
+        };
+
+        const tryRay = (dx, dy) => {
+          let nx = fx + dx, ny = fy + dy;
+          while (nx >= 0 && nx < 9 && ny >= 0 && ny < 9) {
+            const ok = tryAdd(nx, ny);
+            if (!ok) break;
+            nx += dx; ny += dy;
+          }
+        };
+
+        const goldMoves = () => {
+          const offsets = [[0, fwd], [-1, fwd], [1, fwd], [-1, 0], [1, 0], [0, -fwd]];
+          for (let [dx, dy] of offsets) tryAdd(fx + dx, fy + dy);
+        };
+
+        if (piece.isPromoted) {
+          switch (piece.type) {
+            case 'R':
+              tryRay(0, 1); tryRay(0, -1); tryRay(1, 0); tryRay(-1, 0);
+              for (let [dx, dy] of [[-1,-1],[-1,1],[1,-1],[1,1]]) tryAdd(fx + dx, fy + dy);
+              break;
+            case 'B':
+              tryRay(1, 1); tryRay(1, -1); tryRay(-1, 1); tryRay(-1, -1);
+              for (let [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) tryAdd(fx + dx, fy + dy);
+              break;
+            case 'S':
+            case 'N':
+            case 'L':
+            case 'P':
+              goldMoves();
+              break;
+          }
+        } else {
+          switch (piece.type) {
+            case 'K':
+              for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                  if (dx !== 0 || dy !== 0) tryAdd(fx + dx, fy + dy);
+                }
+              }
+              break;
+            case 'G':
+              goldMoves();
+              break;
+            case 'S':
+              for (let [dx, dy] of [[0, fwd], [-1, fwd], [1, fwd], [-1, -fwd], [1, -fwd]]) {
+                tryAdd(fx + dx, fy + dy);
+              }
+              break;
+            case 'N':
+              tryAdd(fx - 1, fy + 2 * fwd);
+              tryAdd(fx + 1, fy + 2 * fwd);
+              break;
+            case 'L':
+              tryRay(0, fwd);
+              break;
+            case 'P':
+              tryAdd(fx, fy + fwd);
+              break;
+            case 'R':
+              tryRay(0, 1); tryRay(0, -1); tryRay(1, 0); tryRay(-1, 0);
+              break;
+            case 'B':
+              tryRay(1, 1); tryRay(1, -1); tryRay(-1, 1); tryRay(-1, -1);
+              break;
+          }
+        }
+        return moves;
+      }
+
+      getLegalMoves(square) {
+        if (this.isGameOver) return [];
+        const piece = this.board[square.y][square.x];
+        if (!piece || piece.player !== this.turn) return [];
+
+        const pseudos = this.getPseudoBoardMoves(square.x, square.y, this.board);
+        const legal = [];
+
+        for (let m of pseudos) {
+          const testBoard = this.cloneBoard(this.board);
+          testBoard[m.to.y][m.to.x] = testBoard[m.from.y][m.from.x];
+          testBoard[m.from.y][m.from.x] = null;
+
+          if (!this.isKingInCheck(this.turn, testBoard)) {
+            const canPromote = !piece.isPromoted && ['P','L','N','S','B','R'].includes(piece.type) &&
+              (this.isPromoZone(m.to.y, this.turn) || this.isPromoZone(m.from.y, this.turn));
+            const mustPromote = !piece.isPromoted && (
+              ((piece.type === 'P' || piece.type === 'L') && (this.turn === 'sente' ? m.to.y === 0 : m.to.y === 8)) ||
+              (piece.type === 'N' && (this.turn === 'sente' ? m.to.y <= 1 : m.to.y >= 7))
+            );
+
+            legal.push({
+              ...m,
+              canPromote,
+              mustPromote
+            });
+          }
+        }
+        return legal;
+      }
+
+      isPromoZone(y, player) {
+        return player === 'sente' ? y <= 2 : y >= 6;
+      }
+
+      getLegalDrops(pieceType) {
+        if (this.isGameOver) return [];
+        const player = this.turn;
+        if (!this.hand[player][pieceType] || this.hand[player][pieceType] <= 0) return [];
+        const legal = [];
+
+        const pawnCols = new Set();
+        if (pieceType === 'P') {
+          for (let y = 0; y < 9; y++) {
+            for (let x = 0; x < 9; x++) {
+              const p = this.board[y][x];
+              if (p && p.player === player && p.type === 'P' && !p.isPromoted) {
+                pawnCols.add(x);
+              }
+            }
+          }
+        }
+
+        for (let y = 0; y < 9; y++) {
+          for (let x = 0; x < 9; x++) {
+            if (this.board[y][x] === null) {
+              if (pieceType === 'P' || pieceType === 'L') {
+                if (player === 'sente' && y === 0) continue;
+                if (player === 'gote' && y === 8) continue;
+              }
+              if (pieceType === 'N') {
+                if (player === 'sente' && y <= 1) continue;
+                if (player === 'gote' && y >= 7) continue;
+              }
+              if (pieceType === 'P' && pawnCols.has(x)) continue;
+
+              const testBoard = this.cloneBoard(this.board);
+              testBoard[y][x] = { type: pieceType, player, isPromoted: false };
+              if (this.isKingInCheck(player, testBoard)) continue;
+
+              if (pieceType === 'P') {
+                const opp = player === 'sente' ? 'gote' : 'sente';
+                if (this.isKingInCheck(opp, testBoard)) {
+                  if (this.isCheckmate(opp, testBoard, this.hand[opp])) {
+                    continue; // Uchifuzume!
+                  }
+                }
+              }
+
+              legal.push({
+                isDrop: true,
+                pieceType,
+                to: { x, y }
+              });
+            }
+          }
+        }
+        return legal;
+      }
+
+      isCheckmate(player, board, hand) {
+        for (let y = 0; y < 9; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.player === player) {
+              const pseudos = this.getPseudoBoardMoves(x, y, board);
+              for (let m of pseudos) {
+                const tb = this.cloneBoard(board);
+                tb[m.to.y][m.to.x] = tb[m.from.y][m.from.x];
+                tb[m.from.y][m.from.x] = null;
+                if (!this.isKingInCheck(player, tb)) return false;
+              }
+            }
+          }
+        }
+        if (hand) {
+          for (let pt of ['P','L','N','S','G','B','R']) {
+            if (hand[pt] > 0) {
+              for (let y = 0; y < 9; y++) {
+                for (let x = 0; x < 9; x++) {
+                  if (!board[y][x]) {
+                    const tb = this.cloneBoard(board);
+                    tb[y][x] = { type: pt, player, isPromoted: false };
+                    if (!this.isKingInCheck(player, tb)) return false;
+                  }
+                }
+              }
+            }
+          }
+        }
+        return true;
+      }
+
+      hasAnyLegalMoves(player) {
+        for (let y = 0; y < 9; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = this.board[y][x];
+            if (p && p.player === player) {
+              const moves = this.getLegalMoves({ x, y });
+              if (moves.length > 0) return true;
+            }
+          }
+        }
+        for (let pt of ['P','L','N','S','G','B','R']) {
+          if (this.getLegalDrops(pt).length > 0) return true;
+        }
+        return false;
+      }
+
+      makeMove(move, promoDecision = null) {
+        if (move.isDrop) {
+          const pt = move.pieceType;
+          if (this.hand[this.turn][pt] <= 0) return false;
+
+          this.history.push({
+            board: this.cloneBoard(this.board),
+            hand: JSON.parse(JSON.stringify(this.hand)),
+            turn: this.turn,
+            lastMove: this.lastMove ? { ...this.lastMove } : null,
+            inCheck: this.inCheck,
+            moveDesc: `${ShogiEngine.getKanji(pt, false, this.turn)}*${9 - move.to.x}${move.to.y + 1}打`
+          });
+
+          this.hand[this.turn][pt]--;
+          this.board[move.to.y][move.to.x] = { type: pt, player: this.turn, isPromoted: false };
+
+          this.lastMove = move;
+          this.turn = this.turn === 'sente' ? 'gote' : 'sente';
+          this.inCheck = this.isKingInCheck(this.turn);
+          audio.playMove();
+          if (this.inCheck) audio.playCheck();
+
+          if (!this.hasAnyLegalMoves(this.turn)) {
+            this.isGameOver = true;
+            this.winner = this.turn === 'sente' ? 'gote' : 'sente';
+            this.resultReason = 'checkmate';
+            audio.playVictory();
+          }
+          return true;
+        }
+
+        const piece = this.board[move.from.y][move.from.x];
+        if (!piece) return false;
+
+        if (move.canPromote && !move.mustPromote && promoDecision === null) {
+          this.pendingPromo = move;
+          return { needsPromoPrompt: true, move };
+        }
+
+        this.history.push({
+          board: this.cloneBoard(this.board),
+          hand: JSON.parse(JSON.stringify(this.hand)),
+          turn: this.turn,
+          lastMove: this.lastMove ? { ...this.lastMove } : null,
+          inCheck: this.inCheck,
+          moveDesc: `${ShogiEngine.getKanji(piece.type, piece.isPromoted, this.turn)}${9 - move.from.x}${move.from.y + 1}→${9 - move.to.x}${move.to.y + 1}`
+        });
+
+        const captured = this.board[move.to.y][move.to.x];
+        if (captured) {
+          this.hand[this.turn][captured.type]++;
+        }
+
+        const shouldPromote = piece.isPromoted || move.mustPromote || (move.canPromote && promoDecision === true);
+
+        this.board[move.to.y][move.to.x] = {
+          type: piece.type,
+          player: this.turn,
+          isPromoted: shouldPromote
+        };
+        this.board[move.from.y][move.from.x] = null;
+
+        this.lastMove = move;
+        this.pendingPromo = null;
+
+        this.turn = this.turn === 'sente' ? 'gote' : 'sente';
+        this.inCheck = this.isKingInCheck(this.turn);
+
+        if (captured) audio.playCapture();
+        else audio.playMove();
+        if (this.inCheck) audio.playCheck();
+
+        if (!this.hasAnyLegalMoves(this.turn)) {
+          this.isGameOver = true;
+          this.winner = this.turn === 'sente' ? 'gote' : 'sente';
+          this.resultReason = 'checkmate';
+          audio.playVictory();
+        }
+
+        return true;
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.board = prev.board;
+        this.hand = prev.hand;
+        this.turn = prev.turn;
+        this.lastMove = prev.lastMove;
+        this.inCheck = prev.inCheck;
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.pendingPromo = null;
+        return true;
+      }
+    }
+
+
+    // GAME 4: XIANGQI (CHINESE CHESS) ENGINE
+    class XiangqiEngine {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.board = Array(10).fill(null).map(() => Array(9).fill(null));
+        this.turn = 'red';
+        this.history = [];
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.inCheck = false;
+        this.lastMove = null;
+
+        this.initBoard();
+      }
+
+      initBoard() {
+        const bBack = [
+          { type: 'chariot', char: '車', side: 'black' },
+          { type: 'horse', char: '馬', side: 'black' },
+          { type: 'elephant', char: '象', side: 'black' },
+          { type: 'advisor', char: '士', side: 'black' },
+          { type: 'general', char: '將', side: 'black' },
+          { type: 'advisor', char: '士', side: 'black' },
+          { type: 'elephant', char: '象', side: 'black' },
+          { type: 'horse', char: '馬', side: 'black' },
+          { type: 'chariot', char: '車', side: 'black' }
+        ];
+        for (let x = 0; x < 9; x++) this.board[0][x] = bBack[x];
+        this.board[2][1] = { type: 'cannon', char: '砲', side: 'black' };
+        this.board[2][7] = { type: 'cannon', char: '砲', side: 'black' };
+        for (let x = 0; x <= 8; x += 2) {
+          this.board[3][x] = { type: 'soldier', char: '卒', side: 'black' };
+        }
+
+        const rBack = [
+          { type: 'chariot', char: '俥', side: 'red' },
+          { type: 'horse', char: '傌', side: 'red' },
+          { type: 'elephant', char: '相', side: 'red' },
+          { type: 'advisor', char: '仕', side: 'red' },
+          { type: 'general', char: '帥', side: 'red' },
+          { type: 'advisor', char: '仕', side: 'red' },
+          { type: 'elephant', char: '相', side: 'red' },
+          { type: 'horse', char: '傌', side: 'red' },
+          { type: 'chariot', char: '俥', side: 'red' }
+        ];
+        for (let x = 0; x < 9; x++) this.board[9][x] = rBack[x];
+        this.board[7][1] = { type: 'cannon', char: '炮', side: 'red' };
+        this.board[7][7] = { type: 'cannon', char: '炮', side: 'red' };
+        for (let x = 0; x <= 8; x += 2) {
+          this.board[6][x] = { type: 'soldier', char: '兵', side: 'red' };
+        }
+      }
+
+      getBoardDims() {
+        return { rows: 10, cols: 9, isIntersections: true };
+      }
+
+      getPieceAt(x, y) {
+        if (x < 0 || x >= 9 || y < 0 || y >= 10) return null;
+        return this.board[y][x];
+      }
+
+      cloneBoard(b) {
+        return b.map(row => row.map(cell => cell ? { ...cell } : null));
+      }
+
+      isInsidePalace(x, y, side) {
+        if (x < 3 || x > 5) return false;
+        return side === 'red' ? (y >= 7 && y <= 9) : (y >= 0 && y <= 2);
+      }
+
+      findGeneral(side, board = this.board) {
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.type === 'general' && p.side === side) return { x, y };
+          }
+        }
+        return null;
+      }
+
+      isFlyingGeneralFacing(board = this.board) {
+        const rGen = this.findGeneral('red', board);
+        const bGen = this.findGeneral('black', board);
+        if (!rGen || !bGen) return false;
+        if (rGen.x !== bGen.x) return false;
+
+        const x = rGen.x;
+        const minY = Math.min(rGen.y, bGen.y) + 1;
+        const maxY = Math.max(rGen.y, bGen.y);
+        for (let y = minY; y < maxY; y++) {
+          if (board[y][x] !== null) return false;
+        }
+        return true;
+      }
+
+      isGeneralInCheck(side, board = this.board) {
+        if (this.isFlyingGeneralFacing(board)) return true;
+        const gen = this.findGeneral(side, board);
+        if (!gen) return false;
+        const opp = side === 'red' ? 'black' : 'red';
+
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = board[y][x];
+            if (p && p.side === opp) {
+              const pseudos = this.getPseudoPieceMoves(x, y, board);
+              if (pseudos.some(m => m.x === gen.x && m.y === gen.y)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      getPseudoPieceMoves(fx, fy, board = this.board) {
+        const piece = board[fy][fx];
+        if (!piece) return [];
+        const moves = [];
+        const side = piece.side;
+
+        const tryAdd = (tx, ty) => {
+          if (tx < 0 || tx >= 9 || ty < 0 || ty >= 10) return false;
+          const dest = board[ty][tx];
+          if (!dest) {
+            moves.push({ x: tx, y: ty });
+            return true;
+          }
+          if (dest.side !== side) {
+            moves.push({ x: tx, y: ty });
+          }
+          return false;
+        };
+
+        switch (piece.type) {
+          case 'general': {
+            for (let [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+              const nx = fx + dx, ny = fy + dy;
+              if (this.isInsidePalace(nx, ny, side)) tryAdd(nx, ny);
+            }
+            break;
+          }
+          case 'advisor': {
+            for (let [dx, dy] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+              const nx = fx + dx, ny = fy + dy;
+              if (this.isInsidePalace(nx, ny, side)) tryAdd(nx, ny);
+            }
+            break;
+          }
+          case 'elephant': {
+            const riverLimit = side === 'red' ? (ny) => ny >= 5 : (ny) => ny <= 4;
+            for (let [dx, dy] of [[-2,-2],[-2,2],[2,-2],[2,2]]) {
+              const eyeX = fx + dx / 2, eyeY = fy + dy / 2;
+              const destX = fx + dx, destY = fy + dy;
+              if (destX >= 0 && destX < 9 && destY >= 0 && destY < 10 && riverLimit(destY)) {
+                if (!board[eyeY][eyeX]) {
+                  tryAdd(destX, destY);
+                }
+              }
+            }
+            break;
+          }
+          case 'horse': {
+            const horseSteps = [
+              { leg: [0, -1], targets: [[-1, -2], [1, -2]] },
+              { leg: [0, 1], targets: [[-1, 2], [1, 2]] },
+              { leg: [-1, 0], targets: [[-2, -1], [-2, 1]] },
+              { leg: [1, 0], targets: [[2, -1], [2, 1]] }
+            ];
+            for (let hs of horseSteps) {
+              const lx = fx + hs.leg[0], ly = fy + hs.leg[1];
+              if (lx >= 0 && lx < 9 && ly >= 0 && ly < 10 && !board[ly][lx]) {
+                for (let t of hs.targets) {
+                  tryAdd(fx + t[0], fy + t[1]);
+                }
+              }
+            }
+            break;
+          }
+          case 'chariot': {
+            for (let [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+              let nx = fx + dx, ny = fy + dy;
+              while (nx >= 0 && nx < 9 && ny >= 0 && ny < 10) {
+                const ok = tryAdd(nx, ny);
+                if (!ok) break;
+                nx += dx; ny += dy;
+              }
+            }
+            break;
+          }
+          case 'cannon': {
+            for (let [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+              let nx = fx + dx, ny = fy + dy;
+              let screen = false;
+              while (nx >= 0 && nx < 9 && ny >= 0 && ny < 10) {
+                const cell = board[ny][nx];
+                if (!screen) {
+                  if (!cell) {
+                    moves.push({ x: nx, y: ny });
+                  } else {
+                    screen = true;
+                  }
+                } else {
+                  if (cell) {
+                    if (cell.side !== side) moves.push({ x: nx, y: ny });
+                    break;
+                  }
+                }
+                nx += dx; ny += dy;
+              }
+            }
+            break;
+          }
+          case 'soldier': {
+            const fwd = side === 'red' ? -1 : 1;
+            const hasCrossed = side === 'red' ? fy <= 4 : fy >= 5;
+            tryAdd(fx, fy + fwd);
+            if (hasCrossed) {
+              tryAdd(fx - 1, fy);
+              tryAdd(fx + 1, fy);
+            }
+            break;
+          }
+        }
+        return moves;
+      }
+
+      getLegalMoves(square) {
+        if (this.isGameOver) return [];
+        const piece = this.board[square.y][square.x];
+        if (!piece || piece.side !== this.turn) return [];
+
+        const pseudos = this.getPseudoPieceMoves(square.x, square.y, this.board);
+        const legal = [];
+
+        for (let m of pseudos) {
+          const testBoard = this.cloneBoard(this.board);
+          testBoard[m.y][m.x] = testBoard[square.y][square.x];
+          testBoard[square.y][square.x] = null;
+
+          if (!this.isGeneralInCheck(this.turn, testBoard)) {
+            legal.push({
+              from: { x: square.x, y: square.y },
+              to: { x: m.x, y: m.y },
+              capture: !!this.board[m.y][m.x]
+            });
+          }
+        }
+        return legal;
+      }
+
+      hasAnyLegalMoves(side) {
+        for (let y = 0; y < 10; y++) {
+          for (let x = 0; x < 9; x++) {
+            const p = this.board[y][x];
+            if (p && p.side === side) {
+              const moves = this.getLegalMoves({ x, y });
+              if (moves.length > 0) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      makeMove(move) {
+        const piece = this.board[move.from.y][move.from.x];
+        if (!piece) return false;
+
+        this.history.push({
+          board: this.cloneBoard(this.board),
+          turn: this.turn,
+          lastMove: this.lastMove ? { ...this.lastMove } : null,
+          inCheck: this.inCheck,
+          moveDesc: `${piece.char} (${move.from.x},${move.from.y})→(${move.to.x},${move.to.y})`
+        });
+
+        const captured = this.board[move.to.y][move.to.x];
+        this.board[move.to.y][move.to.x] = piece;
+        this.board[move.from.y][move.from.x] = null;
+
+        this.lastMove = move;
+        this.turn = this.turn === 'red' ? 'black' : 'red';
+        this.inCheck = this.isGeneralInCheck(this.turn);
+
+        if (captured) audio.playCapture();
+        else audio.playMove();
+        if (this.inCheck) audio.playCheck();
+
+        if (!this.hasAnyLegalMoves(this.turn)) {
+          this.isGameOver = true;
+          this.winner = this.turn === 'red' ? 'black' : 'red';
+          this.resultReason = this.inCheck ? 'checkmate' : 'stalemate';
+          audio.playVictory();
+        }
+
+        return true;
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.board = prev.board;
+        this.turn = prev.turn;
+        this.lastMove = prev.lastMove;
+        this.inCheck = prev.inCheck;
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        return true;
+      }
+    }
+
+
+    // GAME 5: CHATURANGA (ANCIENT INDIAN CHESS) ENGINE
+    class ChaturangaEngine {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.board = Array(8).fill(null).map(() => Array(8).fill(null));
+        this.turn = 'red';
+        this.history = [];
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        this.inCheck = false;
+        this.lastMove = null;
+
+        this.initBoard();
+      }
+
+      initBoard() {
+        const back = ['Ratha', 'Ashva', 'Gaja', 'Mantri', 'Raja', 'Gaja', 'Ashva', 'Ratha'];
+        for (let x = 0; x < 8; x++) {
+          this.board[0][x] = { type: back[x], color: 'black' };
+          this.board[1][x] = { type: 'Padati', color: 'black' };
+          this.board[6][x] = { type: 'Padati', color: 'red' };
+          this.board[7][x] = { type: back[x], color: 'red' };
+        }
+      }
+
+      getBoardDims() {
+        return { rows: 8, cols: 8, isIntersections: false };
+      }
+
+      getPieceAt(x, y) {
+        if (x < 0 || x >= 8 || y < 0 || y >= 8) return null;
+        return this.board[y][x];
+      }
+
+      cloneBoard(b) {
+        return b.map(row => row.map(cell => cell ? { ...cell } : null));
+      }
+
+      findRaja(color, board = this.board) {
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = board[y][x];
+            if (p && p.type === 'Raja' && p.color === color) return { x, y };
+          }
+        }
+        return null;
+      }
+
+      isRajaInCheck(color, board = this.board) {
+        const raja = this.findRaja(color, board);
+        if (!raja) return false;
+        const opp = color === 'red' ? 'black' : 'red';
+
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = board[y][x];
+            if (p && p.color === opp) {
+              const pseudos = this.getPseudoPieceMoves(x, y, board);
+              if (pseudos.some(m => m.x === raja.x && m.y === raja.y)) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      getPseudoPieceMoves(fx, fy, board = this.board) {
+        const piece = board[fy][fx];
+        if (!piece) return [];
+        const moves = [];
+        const color = piece.color;
+
+        const tryAdd = (tx, ty) => {
+          if (tx < 0 || tx >= 8 || ty < 0 || ty >= 8) return false;
+          const dest = board[ty][tx];
+          if (!dest) {
+            moves.push({ x: tx, y: ty });
+            return true;
+          }
+          if (dest.color !== color) {
+            moves.push({ x: tx, y: ty });
+          }
+          return false;
+        };
+
+        switch (piece.type) {
+          case 'Raja': {
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
+                if (dx !== 0 || dy !== 0) tryAdd(fx + dx, fy + dy);
+              }
+            }
+            break;
+          }
+          case 'Mantri': {
+            for (let [dx, dy] of [[-1,-1],[-1,1],[1,-1],[1,1]]) {
+              tryAdd(fx + dx, fy + dy);
+            }
+            break;
+          }
+          case 'Gaja': {
+            for (let [dx, dy] of [[-2,-2],[-2,2],[2,-2],[2,2]]) {
+              tryAdd(fx + dx, fy + dy);
+            }
+            break;
+          }
+          case 'Ashva': {
+            for (let [dx, dy] of [[-1,-2],[-2,-1],[-2,1],[-1,2],[1,2],[2,1],[2,-1],[1,-2]]) {
+              tryAdd(fx + dx, fy + dy);
+            }
+            break;
+          }
+          case 'Ratha': {
+            for (let [dx, dy] of [[0,1],[0,-1],[1,0],[-1,0]]) {
+              let nx = fx + dx, ny = fy + dy;
+              while (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+                const ok = tryAdd(nx, ny);
+                if (!ok) break;
+                nx += dx; ny += dy;
+              }
+            }
+            break;
+          }
+          case 'Padati': {
+            const fwd = color === 'red' ? -1 : 1;
+            const ny = fy + fwd;
+            if (ny >= 0 && ny < 8 && !board[ny][fx]) {
+              moves.push({ x: fx, y: ny });
+            }
+            for (let dx of [-1, 1]) {
+              const nx = fx + dx;
+              if (nx >= 0 && nx < 8 && ny >= 0 && ny < 8) {
+                const dest = board[ny][nx];
+                if (dest && dest.color !== color) moves.push({ x: nx, y: ny });
+              }
+            }
+            break;
+          }
+        }
+        return moves;
+      }
+
+      getLegalMoves(square) {
+        if (this.isGameOver) return [];
+        const piece = this.board[square.y][square.x];
+        if (!piece || piece.color !== this.turn) return [];
+
+        const pseudos = this.getPseudoPieceMoves(square.x, square.y, this.board);
+        const legal = [];
+
+        for (let m of pseudos) {
+          const testBoard = this.cloneBoard(this.board);
+          testBoard[m.y][m.x] = testBoard[square.y][square.x];
+          testBoard[square.y][square.x] = null;
+
+          if (!this.isRajaInCheck(this.turn, testBoard)) {
+            legal.push({
+              from: { x: square.x, y: square.y },
+              to: { x: m.x, y: m.y },
+              capture: !!this.board[m.y][m.x]
+            });
+          }
+        }
+        return legal;
+      }
+
+      hasAnyLegalMoves(color) {
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = this.board[y][x];
+            if (p && p.color === color) {
+              const moves = this.getLegalMoves({ x, y });
+              if (moves.length > 0) return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      isKingBared(oppColor) {
+        let pieceCount = 0;
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const p = this.board[y][x];
+            if (p && p.color === oppColor) {
+              pieceCount++;
+              if (pieceCount > 1) return false;
+            }
+          }
+        }
+        return pieceCount === 1;
+      }
+
+      makeMove(move) {
+        const piece = this.board[move.from.y][move.from.x];
+        if (!piece) return false;
+
+        this.history.push({
+          board: this.cloneBoard(this.board),
+          turn: this.turn,
+          lastMove: this.lastMove ? { ...this.lastMove } : null,
+          inCheck: this.inCheck,
+          moveDesc: `${piece.type} (${move.from.x},${move.from.y})→(${move.to.x},${move.to.y})`
+        });
+
+        const captured = this.board[move.to.y][move.to.x];
+        this.board[move.to.y][move.to.x] = piece;
+        this.board[move.from.y][move.from.x] = null;
+
+        const promoRank = this.turn === 'red' ? 0 : 7;
+        if (piece.type === 'Padati' && move.to.y === promoRank) {
+          this.board[move.to.y][move.to.x].type = 'Mantri';
+        }
+
+        this.lastMove = move;
+        const oppColor = this.turn === 'red' ? 'black' : 'red';
+
+        if (this.isKingBared(oppColor)) {
+          this.isGameOver = true;
+          this.winner = this.turn;
+          this.resultReason = 'baredKing';
+          audio.playVictory();
+          return true;
+        }
+
+        this.turn = oppColor;
+        this.inCheck = this.isRajaInCheck(this.turn);
+
+        if (captured) audio.playCapture();
+        else audio.playMove();
+        if (this.inCheck) audio.playCheck();
+
+        if (!this.hasAnyLegalMoves(this.turn)) {
+          this.isGameOver = true;
+          this.winner = this.turn === 'red' ? 'black' : 'red';
+          this.resultReason = this.inCheck ? 'checkmate' : 'stalemate';
+          audio.playVictory();
+        }
+
+        return true;
+      }
+
+      undo() {
+        if (this.history.length === 0) return false;
+        const prev = this.history.pop();
+        this.board = prev.board;
+        this.turn = prev.turn;
+        this.lastMove = prev.lastMove;
+        this.inCheck = prev.inCheck;
+        this.isGameOver = false;
+        this.winner = null;
+        this.resultReason = null;
+        return true;
+      }
+    }
+
+
+    /* =====================================================================
+       4.5 BUILT-IN MINIMAX AI WITH ALPHA-BETA PRUNING
+       ===================================================================== */
+    class MinimaxAI {
+      static getPieceOwner(piece, gameType) {
+        if (!piece) return null;
+        if (gameType === 'chess' || gameType === 'chaturanga') return piece.color;
+        if (gameType === 'janggi' || gameType === 'xiangqi') return piece.side;
+        if (gameType === 'shogi') return piece.player;
+        return null;
+      }
+
+      static getPieceValue(piece, gameType, x, y) {
+        if (!piece) return 0;
+        const owner = this.getPieceOwner(piece, gameType);
+        switch (gameType) {
+          case 'chess': {
+            const vals = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 20000 };
+            let v = vals[piece.type] || 0;
+            // Center control bonus
+            if (x >= 2 && x <= 5 && y >= 2 && y <= 5) v += 12;
+            if (x >= 3 && x <= 4 && y >= 3 && y <= 4) v += 10;
+            if (piece.type === 'P') {
+              v += (owner === 'white' ? (6 - y) : (y - 1)) * 8;
+            }
+            return v;
+          }
+          case 'janggi': {
+            const vals = { soldier: 200, guard: 300, elephant: 350, horse: 500, cannon: 700, chariot: 1300, general: 50000 };
+            let v = vals[piece.type] || 0;
+            if (piece.type === 'soldier') {
+              v += (owner === 'cho' ? (6 - y) : (y - 3)) * 12;
+            }
+            return v;
+          }
+          case 'shogi': {
+            const baseVals = { P: 100, L: 300, N: 400, S: 500, G: 600, B: 800, R: 1000, K: 30000 };
+            const promoVals = { P: 500, L: 550, N: 580, S: 600, B: 1100, R: 1350 };
+            let v = piece.isPromoted ? (promoVals[piece.type] || 600) : (baseVals[piece.type] || 0);
+            if (!piece.isPromoted && piece.type === 'P') {
+              v += (owner === 'sente' ? (6 - y) : (y - 2)) * 6;
+            }
+            return v;
+          }
+          case 'xiangqi': {
+            const vals = { soldier: 100, advisor: 200, elephant: 200, horse: 400, cannon: 450, chariot: 900, general: 50000 };
+            let v = vals[piece.type] || 0;
+            if (piece.type === 'soldier') {
+              const crossed = owner === 'red' ? y <= 4 : y >= 5;
+              if (crossed) v += 100;
+            }
+            return v;
+          }
+          case 'chaturanga': {
+            const vals = { Padati: 100, Mantri: 180, Gaja: 250, Ashva: 320, Ratha: 500, Raja: 20000 };
+            let v = vals[piece.type] || 0;
+            if (x >= 2 && x <= 5 && y >= 2 && y <= 5) v += 10;
+            if (piece.type === 'Padati') {
+              v += (owner === 'red' ? (6 - y) : (y - 1)) * 10;
+            }
+            return v;
+          }
+        }
+        return 0;
+      }
+
+      static evaluate(engine, gameType, aiPlayer) {
+        if (engine.isGameOver) {
+          if (engine.winner === 'draw') return 0;
+          return engine.winner === aiPlayer ? 1000000 : -1000000;
+        }
+
+        const dims = engine.getBoardDims();
+        let score = 0;
+
+        for (let y = 0; y < dims.rows; y++) {
+          for (let x = 0; x < dims.cols; x++) {
+            const p = engine.getPieceAt(x, y);
+            if (!p) continue;
+            const owner = this.getPieceOwner(p, gameType);
+            const val = this.getPieceValue(p, gameType, x, y);
+            score += (owner === aiPlayer) ? val : -val;
+          }
+        }
+
+        // Shogi hand pieces (Mochigoma)
+        if (gameType === 'shogi') {
+          const handVals = { P: 110, L: 320, N: 420, S: 520, G: 620, B: 850, R: 1050 };
+          for (const pl of ['sente', 'gote']) {
+            const mult = pl === aiPlayer ? 1 : -1;
+            for (const pt of ['P', 'L', 'N', 'S', 'G', 'B', 'R']) {
+              score += mult * (engine.hand[pl][pt] || 0) * handVals[pt];
+            }
+          }
+        }
+
+        // Check bonus
+        if (engine.inCheck) {
+          score += (engine.turn === aiPlayer) ? -45 : 45;
+        }
+
+        return score;
+      }
+
+      static getAllMoves(engine, gameType, maxDrops = 18) {
+        const dims = engine.getBoardDims();
+        const turn = engine.turn;
+        const moves = [];
+
+        for (let y = 0; y < dims.rows; y++) {
+          for (let x = 0; x < dims.cols; x++) {
+            const p = engine.getPieceAt(x, y);
+            if (!p || this.getPieceOwner(p, gameType) !== turn) continue;
+            const pMoves = engine.getLegalMoves({ x, y });
+            for (const m of pMoves) {
+              if (gameType === 'chess' && m.promo) m.promoChoice = 'Q';
+              if (gameType === 'shogi' && m.canPromote && !m.mustPromote) m.promoDecision = true;
+              moves.push(m);
+            }
+          }
+        }
+
+        // Shogi drops
+        if (gameType === 'shogi') {
+          let dropCount = 0;
+          for (const pt of ['R', 'B', 'G', 'S', 'N', 'L', 'P']) {
+            if ((engine.hand[turn][pt] || 0) > 0) {
+              const drops = engine.getLegalDrops(pt);
+              for (const d of drops) {
+                moves.push(d);
+                dropCount++;
+                if (dropCount >= maxDrops) break;
+              }
+            }
+            if (dropCount >= maxDrops) break;
+          }
+        }
+
+        // Move ordering: captures & promotions first for better alpha-beta pruning
+        moves.sort((a, b) => {
+          const scoreA = (a.capture ? 10 : 0) + (a.promo || a.canPromote ? 5 : 0);
+          const scoreB = (b.capture ? 10 : 0) + (b.promo || b.canPromote ? 5 : 0);
+          return scoreB - scoreA;
+        });
+
+        return moves;
+      }
+
+      static applyMove(engine, gameType, move) {
+        if (gameType === 'chess') return engine.makeMove(move, move.promoChoice || null);
+        if (gameType === 'shogi') return engine.makeMove(move, move.promoDecision !== undefined ? move.promoDecision : null);
+        return engine.makeMove(move);
+      }
+
+      static getBestMove(engine, gameType, difficulty) {
+        const aiPlayer = engine.turn;
+        const depthMap = { easy: 1, normal: 2, hard: 3 };
+        const maxDepth = depthMap[difficulty] || 2;
+        const timeLimitMs = difficulty === 'hard' ? 950 : 600;
+        const startTime = performance.now();
+
+        const moves = this.getAllMoves(engine, gameType, difficulty === 'hard' ? 14 : 18);
+        if (moves.length === 0) return null;
+
+        let bestMove = moves[0];
+        let bestScore = -Infinity;
+
+        muteEngineAudio = true;
+        try {
+          for (const move of moves) {
+            this.applyMove(engine, gameType, move);
+            let score = this.minimax(engine, gameType, maxDepth - 1, -Infinity, Infinity, false, aiPlayer, startTime, timeLimitMs);
+            engine.undo();
+
+            // Easy mode adds slight randomness so beginners can win
+            if (difficulty === 'easy') {
+              score += (Math.random() - 0.5) * 70;
+            } else {
+              score += (Math.random() - 0.5) * 4; // subtle tie-breaking
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestMove = move;
+            }
+
+            if (performance.now() - startTime > timeLimitMs) break;
+          }
+        } finally {
+          muteEngineAudio = false;
+        }
+
+        return bestMove;
+      }
+
+      static minimax(engine, gameType, depth, alpha, beta, isMaximizing, aiPlayer, startTime, timeLimitMs) {
+        if (depth <= 0 || engine.isGameOver || (performance.now() - startTime > timeLimitMs)) {
+          const val = this.evaluate(engine, gameType, aiPlayer);
+          // Prefer faster checkmates
+          if (val >= 900000) return val + depth * 100;
+          if (val <= -900000) return val - depth * 100;
+          return val;
+        }
+
+        const moves = this.getAllMoves(engine, gameType, 10);
+        if (moves.length === 0) {
+          return this.evaluate(engine, gameType, aiPlayer);
+        }
+
+        if (isMaximizing) {
+          let maxEval = -Infinity;
+          for (const move of moves) {
+            this.applyMove(engine, gameType, move);
+            const ev = this.minimax(engine, gameType, depth - 1, alpha, beta, false, aiPlayer, startTime, timeLimitMs);
+            engine.undo();
+            if (ev > maxEval) maxEval = ev;
+            if (ev > alpha) alpha = ev;
+            if (beta <= alpha) break;
+            if (performance.now() - startTime > timeLimitMs) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (const move of moves) {
+            this.applyMove(engine, gameType, move);
+            const ev = this.minimax(engine, gameType, depth - 1, alpha, beta, true, aiPlayer, startTime, timeLimitMs);
+            engine.undo();
+            if (ev < minEval) minEval = ev;
+            if (ev < beta) beta = ev;
+            if (beta <= alpha) break;
+            if (performance.now() - startTime > timeLimitMs) break;
+          }
+          return minEval;
+        }
+      }
+    }
+
+
+    /* =====================================================================
+       5. APPLICATION & UI CONTROLLER
+       ===================================================================== */
+    let activeGameType = null;
+    let activeGameEngine = null;
+    let selectedSquare = null;
+    let selectedHandPiece = null;
+    let legalMoves = [];
+
+    let gameMode = 'pvp'; // 'pvp' or 'ai'
+    let aiDifficulty = 'normal'; // 'easy', 'normal', 'hard'
+    let aiSide = 'second'; // 'first' or 'second'
+    let isAiThinking = false;
+    let aiTimeoutId = null;
+
+    function getAiPlayerKey(gameType, side) {
+      const map = {
+        chess: { first: 'white', second: 'black' },
+        janggi: { first: 'cho', second: 'han' },
+        shogi: { first: 'sente', second: 'gote' },
+        xiangqi: { first: 'red', second: 'black' },
+        chaturanga: { first: 'red', second: 'black' }
+      };
+      return map[gameType] ? map[gameType][side] : null;
+    }
+
+    function isAiTurn() {
+      if (gameMode !== 'ai' || !activeGameEngine || activeGameEngine.isGameOver) return false;
+      return activeGameEngine.turn === getAiPlayerKey(activeGameType, aiSide);
+    }
+
+    function cancelPendingAi() {
+      if (aiTimeoutId !== null) {
+        clearTimeout(aiTimeoutId);
+        aiTimeoutId = null;
+      }
+      isAiThinking = false;
+    }
+
+    function scheduleAiIfNeeded() {
+      if (!isAiTurn()) return;
+      cancelPendingAi();
+      isAiThinking = true;
+      updateGameHeaderUI();
+
+      aiTimeoutId = setTimeout(() => {
+        aiTimeoutId = null;
+        if (!activeGameEngine || activeGameEngine.isGameOver || !isAiTurn()) {
+          isAiThinking = false;
+          return;
+        }
+        const bestMove = MinimaxAI.getBestMove(activeGameEngine, activeGameType, aiDifficulty);
+        isAiThinking = false;
+        if (bestMove) {
+          MinimaxAI.applyMove(activeGameEngine, activeGameType, bestMove);
+        } else if (activeGameType === 'janggi' && activeGameEngine.passTurn) {
+          activeGameEngine.passTurn();
+        }
+        resetGameSelection();
+        renderBoard();
+        updateGameHeaderUI();
+      }, 220);
+    }
+
+    function initApp() {
+      setupEventListeners();
+      renderPreviews();
+      updateLanguageUI();
+    }
+
+    function setupEventListeners() {
+      document.getElementById('brand-home').addEventListener('click', showMainMenu);
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+      });
+
+      document.getElementById('btn-lang-toggle').addEventListener('click', () => {
+        currentLang = currentLang === 'ko' ? 'en' : 'ko';
+        updateLanguageUI();
+      });
+
+      document.querySelectorAll('.game-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const game = card.getAttribute('data-game');
+          startGame(game);
+        });
+      });
+
+      document.getElementById('btn-back-menu').addEventListener('click', showMainMenu);
+      document.getElementById('btn-restart').addEventListener('click', () => {
+        cancelPendingAi();
+        if (activeGameType === 'janggi') {
+          showJanggiSetupModal((cho, han) => {
+            activeGameEngine = new JanggiEngine(cho, han);
+            initGameSession();
+          });
+        } else {
+          activeGameEngine.reset();
+          initGameSession();
+        }
+      });
+      document.getElementById('btn-undo').addEventListener('click', () => {
+        if (!activeGameEngine || activeGameEngine.history.length === 0) return;
+        cancelPendingAi();
+        if (gameMode === 'ai') {
+          const aiKey = getAiPlayerKey(activeGameType, aiSide);
+          if (activeGameEngine.turn !== aiKey && activeGameEngine.history.length >= 2) {
+            activeGameEngine.undo();
+            activeGameEngine.undo();
+          } else {
+            activeGameEngine.undo();
+          }
+        } else {
+          activeGameEngine.undo();
+        }
+        resetGameSelection();
+        renderBoard();
+        updateGameHeaderUI();
+        audio.playMove();
+        scheduleAiIfNeeded();
+      });
+      document.getElementById('btn-rules').addEventListener('click', showRulesModal);
+      document.getElementById('btn-pass-turn').addEventListener('click', () => {
+        if (isAiThinking || isAiTurn()) return;
+        if (activeGameEngine && activeGameEngine.passTurn) {
+          if (activeGameEngine.passTurn()) {
+            resetGameSelection();
+            renderBoard();
+            updateGameHeaderUI();
+            scheduleAiIfNeeded();
+          }
+        }
+      });
+
+      document.getElementById('select-ai-difficulty').addEventListener('change', (e) => {
+        aiDifficulty = e.target.value;
+      });
+
+      document.getElementById('modal-container').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-container') {
+          closeModal();
+        }
+      });
+    }
+
+    function renderPreviews() {
+      document.getElementById('preview-chess').innerHTML = `
+        <svg viewBox="0 0 100 100">
+          ${SVGDefs}
+          <rect x="5" y="5" width="90" height="90" rx="8" fill="#1e2430" stroke="#334155"/>
+          <g transform="translate(10, 25)">${SVGShapes.chessPiece('K', 'white', 40)}</g>
+          <g transform="translate(50, 25)">${SVGShapes.chessPiece('K', 'black', 40)}</g>
+        </svg>
+      `;
+
+      document.getElementById('preview-janggi').innerHTML = `
+        <svg viewBox="0 0 100 100">
+          ${SVGDefs}
+          <rect x="5" y="5" width="90" height="90" rx="8" fill="url(#boardWoodJanggi)" stroke="#3e2c1e"/>
+          <g transform="translate(2, 25)">${SVGShapes.janggiPiece('楚', 'cho', 'L', 46)}</g>
+          <g transform="translate(48, 25)">${SVGShapes.janggiPiece('漢', 'han', 'L', 46)}</g>
+        </svg>
+      `;
+
+      document.getElementById('preview-shogi').innerHTML = `
+        <svg viewBox="0 0 100 100">
+          ${SVGDefs}
+          <rect x="5" y="5" width="90" height="90" rx="8" fill="url(#boardWoodShogi)" stroke="#4a3525"/>
+          <g transform="translate(2, 25)">${SVGShapes.shogiPiece('王', false, false, 46)}</g>
+          <g transform="translate(48, 25)">${SVGShapes.shogiPiece('竜', true, true, 46)}</g>
+        </svg>
+      `;
+
+      document.getElementById('preview-xiangqi').innerHTML = `
+        <svg viewBox="0 0 100 100">
+          ${SVGDefs}
+          <rect x="5" y="5" width="90" height="90" rx="8" fill="url(#boardWoodXiangqi)" stroke="#3d2a1d"/>
+          <g transform="translate(2, 25)">${SVGShapes.xiangqiPiece('帥', 'red', 46)}</g>
+          <g transform="translate(48, 25)">${SVGShapes.xiangqiPiece('將', 'black', 46)}</g>
+        </svg>
+      `;
+
+      document.getElementById('preview-chaturanga').innerHTML = `
+        <svg viewBox="0 0 100 100">
+          ${SVGDefs}
+          <rect x="5" y="5" width="90" height="90" rx="8" fill="url(#boardAshtapada)" stroke="#38291a"/>
+          <g transform="translate(2, 25)">${SVGShapes.chaturangaPiece('Raja', 'red', 42)}</g>
+          <g transform="translate(48, 25)">${SVGShapes.chaturangaPiece('Gaja', 'black', 42)}</g>
+        </svg>
+      `;
+    }
+
+    function showMainMenu() {
+      cancelPendingAi();
+      document.getElementById('game-view').classList.add('hidden');
+      document.getElementById('menu-view').classList.remove('hidden');
+      activeGameType = null;
+      activeGameEngine = null;
+    }
+
+    function startGame(gameType) {
+      showGameSetupModal(gameType, () => {
+        activeGameType = gameType;
+        document.getElementById('menu-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+
+        const passBtn = document.getElementById('btn-pass-turn');
+        if (gameType === 'janggi') {
+          passBtn.classList.remove('hidden');
+        } else {
+          passBtn.classList.add('hidden');
+        }
+
+        const mount = document.getElementById('board-mount');
+        if (gameType === 'janggi' || gameType === 'xiangqi') {
+          mount.classList.add('rectangular');
+        } else {
+          mount.classList.remove('rectangular');
+        }
+
+        if (gameType === 'chess') {
+          activeGameEngine = new ChessEngine();
+          initGameSession();
+        } else if (gameType === 'janggi') {
+          showJanggiSetupModal((cho, han) => {
+            activeGameEngine = new JanggiEngine(cho, han);
+            initGameSession();
+          });
+        } else if (gameType === 'shogi') {
+          activeGameEngine = new ShogiEngine();
+          initGameSession();
+        } else if (gameType === 'xiangqi') {
+          activeGameEngine = new XiangqiEngine();
+          initGameSession();
+        } else if (gameType === 'chaturanga') {
+          activeGameEngine = new ChaturangaEngine();
+          initGameSession();
+        }
+      });
+    }
+
+    function initGameSession() {
+      cancelPendingAi();
+      const aiBox = document.getElementById('ai-controls-box');
+      if (gameMode === 'ai') {
+        aiBox.classList.remove('hidden');
+        document.getElementById('select-ai-difficulty').value = aiDifficulty;
+      } else {
+        aiBox.classList.add('hidden');
+      }
+      resetGameSelection();
+      renderBoard();
+      updateGameHeaderUI();
+      scheduleAiIfNeeded();
+    }
+
+    function resetGameSelection() {
+      selectedSquare = null;
+      selectedHandPiece = null;
+      legalMoves = [];
+    }
+
+    /* =====================================================================
+       6. BOARD DRAWING & INTERACTION
+       ===================================================================== */
+    function renderBoard() {
+      const mount = document.getElementById('board-mount');
+      if (!activeGameEngine) return;
+
+      const dims = activeGameEngine.getBoardDims();
+      const isInter = dims.isIntersections;
+      const cols = dims.cols;
+      const rows = dims.rows;
+
+      const pad = isInter ? 35 : 20;
+      const step = 50;
+      const width = isInter ? (cols - 1) * step + pad * 2 : cols * step + pad * 2;
+      const height = isInter ? (rows - 1) * step + pad * 2 : rows * step + pad * 2;
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">`;
+      svg += SVGDefs;
+
+      svg += renderBoardBackground(activeGameType, width, height, pad, step, cols, rows);
+      svg += renderHighlights(pad, step, isInter);
+      svg += renderGridLines(activeGameType, pad, step, cols, rows, isInter);
+      svg += renderPiecesLayer(pad, step, isInter, cols, rows);
+      svg += renderLegalMoveIndicators(pad, step, isInter);
+      svg += renderHitTargets(pad, step, isInter, cols, rows);
+
+      svg += `</svg>`;
+      mount.innerHTML = svg;
+
+      attachBoardEvents();
+      renderShogiHands();
+    }
+
+    function renderBoardBackground(type, w, h, pad, step, cols, rows) {
+      if (type === 'chess') {
+        let b = `<rect width="${w}" height="${h}" fill="#161b22"/>`;
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const isLight = (x + y) % 2 === 0;
+            const fill = isLight ? '#384252' : '#1f2633';
+            b += `<rect x="${pad + x * step}" y="${pad + y * step}" width="${step}" height="${step}" fill="${fill}"/>`;
+          }
+        }
+        const files = ['a','b','c','d','e','f','g','h'];
+        for (let i = 0; i < 8; i++) {
+          b += `<text x="${pad + i * step + step/2}" y="${h - 6}" font-size="11" font-weight="600" text-anchor="middle" fill="#64748b">${files[i]}</text>`;
+          b += `<text x="10" y="${pad + i * step + step/2 + 4}" font-size="11" font-weight="600" text-anchor="middle" fill="#64748b">${8 - i}</text>`;
+        }
+        return b;
+      }
+      else if (type === 'janggi') {
+        let b = `<rect width="${w}" height="${h}" fill="url(#boardWoodJanggi)" rx="8"/>`;
+        b += `<rect x="${pad - 12}" y="${pad - 12}" width="${(cols-1)*step + 24}" height="${(rows-1)*step + 24}" fill="none" stroke="#523c28" stroke-width="3"/>`;
+        return b;
+      }
+      else if (type === 'shogi') {
+        let b = `<rect width="${w}" height="${h}" fill="url(#boardWoodShogi)" rx="8"/>`;
+        b += `<rect x="${pad}" y="${pad}" width="${cols*step}" height="${rows*step}" fill="none" stroke="#684a35" stroke-width="2.5"/>`;
+        for (let [hx, hy] of [[3,3],[3,6],[6,3],[6,6]]) {
+          b += `<circle cx="${pad + hx*step}" cy="${pad + hy*step}" r="3" fill="#8c6549"/>`;
+        }
+        return b;
+      }
+      else if (type === 'xiangqi') {
+        let b = `<rect width="${w}" height="${h}" fill="url(#boardWoodXiangqi)" rx="8"/>`;
+        b += `<rect x="${pad - 10}" y="${pad - 10}" width="${(cols-1)*step + 20}" height="${(rows-1)*step + 20}" fill="none" stroke="#4d3322" stroke-width="2.5"/>`;
+        return b;
+      }
+      else if (type === 'chaturanga') {
+        let b = `<rect width="${w}" height="${h}" fill="url(#boardAshtapada)" rx="8"/>`;
+        b += `<rect x="${pad}" y="${pad}" width="${cols*step}" height="${rows*step}" fill="none" stroke="#5c432d" stroke-width="2.5"/>`;
+        return b;
+      }
+      return '';
+    }
+
+    function renderGridLines(type, pad, step, cols, rows, isInter) {
+      let g = '';
+      const strokeColor = '#684d34';
+      const lineWidth = 1.2;
+
+      if (type === 'janggi') {
+        for (let x = 0; x < cols; x++) {
+          g += `<line x1="${pad + x*step}" y1="${pad}" x2="${pad + x*step}" y2="${pad + (rows-1)*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        }
+        for (let y = 0; y < rows; y++) {
+          g += `<line x1="${pad}" y1="${pad + y*step}" x2="${pad + (cols-1)*step}" y2="${pad + y*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        }
+        g += `<line x1="${pad + 3*step}" y1="${pad + 0*step}" x2="${pad + 5*step}" y2="${pad + 2*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        g += `<line x1="${pad + 5*step}" y1="${pad + 0*step}" x2="${pad + 3*step}" y2="${pad + 2*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        g += `<line x1="${pad + 3*step}" y1="${pad + 7*step}" x2="${pad + 5*step}" y2="${pad + 9*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        g += `<line x1="${pad + 5*step}" y1="${pad + 7*step}" x2="${pad + 3*step}" y2="${pad + 9*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+      }
+      else if (type === 'xiangqi') {
+        for (let x = 0; x < cols; x++) {
+          if (x === 0 || x === cols - 1) {
+            g += `<line x1="${pad + x*step}" y1="${pad}" x2="${pad + x*step}" y2="${pad + (rows-1)*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+          } else {
+            g += `<line x1="${pad + x*step}" y1="${pad}" x2="${pad + x*step}" y2="${pad + 4*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+            g += `<line x1="${pad + x*step}" y1="${pad + 5*step}" x2="${pad + x*step}" y2="${pad + (rows-1)*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+          }
+        }
+        for (let y = 0; y < rows; y++) {
+          g += `<line x1="${pad}" y1="${pad + y*step}" x2="${pad + (cols-1)*step}" y2="${pad + y*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        }
+        g += `<line x1="${pad + 3*step}" y1="${pad + 0*step}" x2="${pad + 5*step}" y2="${pad + 2*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        g += `<line x1="${pad + 5*step}" y1="${pad + 0*step}" x2="${pad + 3*step}" y2="${pad + 2*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        g += `<line x1="${pad + 3*step}" y1="${pad + 7*step}" x2="${pad + 5*step}" y2="${pad + 9*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        g += `<line x1="${pad + 5*step}" y1="${pad + 7*step}" x2="${pad + 3*step}" y2="${pad + 9*step}" stroke="${strokeColor}" stroke-width="${lineWidth}"/>`;
+        const riverY = pad + 4.5 * step + 5;
+        g += `<text x="${pad + 1.8 * step}" y="${riverY}" font-family="var(--font-hanja)" font-weight="900" font-size="16" fill="#8c6849" text-anchor="middle" letter-spacing="8">楚河</text>`;
+        g += `<text x="${pad + 6.2 * step}" y="${riverY}" font-family="var(--font-hanja)" font-weight="900" font-size="16" fill="#8c6849" text-anchor="middle" letter-spacing="8">漢界</text>`;
+      }
+      else if (type === 'shogi') {
+        for (let x = 0; x <= cols; x++) {
+          g += `<line x1="${pad + x*step}" y1="${pad}" x2="${pad + x*step}" y2="${pad + rows*step}" stroke="#523926" stroke-width="${lineWidth}"/>`;
+        }
+        for (let y = 0; y <= rows; y++) {
+          g += `<line x1="${pad}" y1="${pad + y*step}" x2="${pad + cols*step}" y2="${pad + y*step}" stroke="#523926" stroke-width="${lineWidth}"/>`;
+        }
+      }
+      else if (type === 'chaturanga') {
+        for (let x = 0; x <= cols; x++) {
+          g += `<line x1="${pad + x*step}" y1="${pad}" x2="${pad + x*step}" y2="${pad + rows*step}" stroke="#523926" stroke-width="${lineWidth}"/>`;
+        }
+        for (let y = 0; y <= rows; y++) {
+          g += `<line x1="${pad}" y1="${pad + y*step}" x2="${pad + cols*step}" y2="${pad + y*step}" stroke="#523926" stroke-width="${lineWidth}"/>`;
+        }
+        const sacred = [
+          [0,0],[7,0],[0,7],[7,7],
+          [3,0],[4,0],[0,3],[0,4],[7,3],[7,4],[3,7],[4,7],
+          [3,3],[4,3],[3,4],[4,4]
+        ];
+        for (let [sx, sy] of sacred) {
+          const x1 = pad + sx * step, y1 = pad + sy * step;
+          const x2 = x1 + step, y2 = y1 + step;
+          g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#785539" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+          g += `<line x1="${x1}" y1="${y2}" x2="${x2}" y2="${y1}" stroke="#785539" stroke-width="1.2" stroke-dasharray="3,2"/>`;
+        }
+      }
+
+      return g;
+    }
+
+    function renderHighlights(pad, step, isInter) {
+      let h = '';
+      const getCoord = (gx, gy) => {
+        if (isInter) return { cx: pad + gx * step, cy: pad + gy * step };
+        return { cx: pad + gx * step + step / 2, cy: pad + gy * step + step / 2 };
+      };
+
+      if (activeGameEngine.lastMove) {
+        const m = activeGameEngine.lastMove;
+        if (m.from) {
+          const c1 = getCoord(m.from.x, m.from.y);
+          h += `<rect x="${c1.cx - step/2}" y="${c1.cy - step/2}" width="${step}" height="${step}" fill="var(--last-move)" rx="4"/>`;
+        }
+        if (m.to) {
+          const c2 = getCoord(m.to.x, m.to.y);
+          h += `<rect x="${c2.cx - step/2}" y="${c2.cy - step/2}" width="${step}" height="${step}" fill="var(--last-move)" stroke="var(--accent-blue)" stroke-width="1.5" rx="4"/>`;
+        }
+      }
+
+      if (activeGameEngine.inCheck) {
+        let kingPos = null;
+        if (activeGameType === 'chess') kingPos = activeGameEngine.findKing(activeGameEngine.turn);
+        else if (activeGameType === 'janggi') kingPos = activeGameEngine.findGeneral(activeGameEngine.turn);
+        else if (activeGameType === 'shogi') kingPos = activeGameEngine.findKing(activeGameEngine.turn);
+        else if (activeGameType === 'xiangqi') kingPos = activeGameEngine.findGeneral(activeGameEngine.turn);
+        else if (activeGameType === 'chaturanga') kingPos = activeGameEngine.findRaja(activeGameEngine.turn);
+
+        if (kingPos) {
+          const kc = getCoord(kingPos.x, kingPos.y);
+          h += `<circle cx="${kc.cx}" cy="${kc.cy}" r="${step*0.48}" fill="var(--check-cell)"/>`;
+          h += `<circle cx="${kc.cx}" cy="${kc.cy}" r="${step*0.48}" fill="none" stroke="var(--accent-red)" stroke-width="2.5" stroke-dasharray="4,3"/>`;
+        }
+      }
+
+      if (selectedSquare) {
+        const sc = getCoord(selectedSquare.x, selectedSquare.y);
+        h += `<rect x="${sc.cx - step/2}" y="${sc.cy - step/2}" width="${step}" height="${step}" fill="var(--selected-cell)" stroke="var(--accent-gold)" stroke-width="2.5" rx="4"/>`;
+      }
+
+      return h;
+    }
+
+    function renderPiecesLayer(pad, step, isInter, cols, rows) {
+      let pLayer = '';
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const piece = activeGameEngine.getPieceAt(x, y);
+          if (!piece) continue;
+
+          const cx = isInter ? pad + x * step : pad + x * step + step / 2;
+          const cy = isInter ? pad + y * step : pad + y * step + step / 2;
+
+          let pieceSvg = '';
+          if (activeGameType === 'chess') {
+            pieceSvg = SVGShapes.chessPiece(piece.type, piece.color, 42);
+          } else if (activeGameType === 'janggi') {
+            pieceSvg = SVGShapes.janggiPiece(piece.hanja, piece.side, piece.tier, 46);
+          } else if (activeGameType === 'shogi') {
+            const kanji = ShogiEngine.getKanji(piece.type, piece.isPromoted, piece.player);
+            pieceSvg = SVGShapes.shogiPiece(kanji, piece.player === 'gote', piece.isPromoted, 44);
+          } else if (activeGameType === 'xiangqi') {
+            pieceSvg = SVGShapes.xiangqiPiece(piece.char, piece.side, 44);
+          } else if (activeGameType === 'chaturanga') {
+            pieceSvg = SVGShapes.chaturangaPiece(piece.type, piece.color, 42);
+          }
+
+          pLayer += `<g transform="translate(${cx - 25}, ${cy - 25})">${pieceSvg}</g>`;
+        }
+      }
+      return pLayer;
+    }
+
+    function renderLegalMoveIndicators(pad, step, isInter) {
+      if (!legalMoves || legalMoves.length === 0) return '';
+      let mSvg = '';
+
+      for (let m of legalMoves) {
+        const target = m.to;
+        const cx = isInter ? pad + target.x * step : pad + target.x * step + step / 2;
+        const cy = isInter ? pad + target.y * step : pad + target.y * step + step / 2;
+
+        if (m.capture) {
+          mSvg += `
+            <circle cx="${cx}" cy="${cy}" r="${step * 0.42}" fill="none" stroke="var(--accent-red)" stroke-width="3" opacity="0.85"/>
+            <circle cx="${cx}" cy="${cy}" r="${step * 0.42}" fill="rgba(239, 68, 68, 0.2)"/>
+          `;
+        } else {
+          mSvg += `
+            <circle cx="${cx}" cy="${cy}" r="${step * 0.16}" fill="var(--accent-gold)" opacity="0.85"/>
+            <circle cx="${cx}" cy="${cy}" r="${step * 0.28}" fill="none" stroke="var(--accent-gold)" stroke-width="1.2" opacity="0.5"/>
+          `;
+        }
+      }
+      return mSvg;
+    }
+
+    function renderHitTargets(pad, step, isInter, cols, rows) {
+      let targets = '';
+      for (let y = 0; y < rows; y++) {
+        for (let x = 0; x < cols; x++) {
+          const cx = isInter ? pad + x * step - step / 2 : pad + x * step;
+          const cy = isInter ? pad + y * step - step / 2 : pad + y * step;
+          targets += `<rect class="svg-cell" data-x="${x}" data-y="${y}" x="${cx}" y="${cy}" width="${step}" height="${step}"/>`;
+        }
+      }
+      return targets;
+    }
+
+    function attachBoardEvents() {
+      document.querySelectorAll('.svg-cell').forEach(cell => {
+        cell.addEventListener('click', () => {
+          const x = parseInt(cell.getAttribute('data-x'));
+          const y = parseInt(cell.getAttribute('data-y'));
+          handleCellClick(x, y);
+        });
+      });
+    }
+
+    function handleCellClick(x, y) {
+      if (!activeGameEngine || activeGameEngine.isGameOver || isAiThinking || isAiTurn()) return;
+
+      // Case A: Hand piece selected (Shogi drop)
+      if (selectedHandPiece) {
+        const dropMove = legalMoves.find(m => m.to.x === x && m.to.y === y);
+        if (dropMove) {
+          activeGameEngine.makeMove(dropMove);
+          resetGameSelection();
+          renderBoard();
+          updateGameHeaderUI();
+          scheduleAiIfNeeded();
+          return;
+        } else {
+          resetGameSelection();
+          const clickedPiece = activeGameEngine.getPieceAt(x, y);
+          if (clickedPiece && isFriendlyPiece(clickedPiece)) {
+            selectedSquare = { x, y };
+            legalMoves = activeGameEngine.getLegalMoves({ x, y });
+          }
+          renderBoard();
+          return;
+        }
+      }
+
+      // Case B: Board square already selected
+      if (selectedSquare) {
+        // Deselect if same square
+        if (selectedSquare.x === x && selectedSquare.y === y) {
+          resetGameSelection();
+          renderBoard();
+          return;
+        }
+
+        // Legal destination
+        const chosenMove = legalMoves.find(m => m.to.x === x && m.to.y === y);
+        if (chosenMove) {
+          executeMove(chosenMove);
+          return;
+        }
+
+        // Switch to another friendly piece
+        const clickedPiece = activeGameEngine.getPieceAt(x, y);
+        if (clickedPiece && isFriendlyPiece(clickedPiece)) {
+          selectedSquare = { x, y };
+          legalMoves = activeGameEngine.getLegalMoves({ x, y });
+          renderBoard();
+          return;
+        }
+
+        // Illegal square -> deselect
+        resetGameSelection();
+        renderBoard();
+        return;
+      }
+
+      // Case C: Pick friendly piece
+      const clickedPiece = activeGameEngine.getPieceAt(x, y);
+      if (clickedPiece && isFriendlyPiece(clickedPiece)) {
+        selectedSquare = { x, y };
+        legalMoves = activeGameEngine.getLegalMoves({ x, y });
+        renderBoard();
+      }
+    }
+
+    function isFriendlyPiece(p) {
+      if (!p) return false;
+      const turn = activeGameEngine.turn;
+      if (activeGameType === 'chess') return p.color === turn;
+      if (activeGameType === 'janggi') return p.side === turn;
+      if (activeGameType === 'shogi') return p.player === turn;
+      if (activeGameType === 'xiangqi') return p.side === turn;
+      if (activeGameType === 'chaturanga') return p.color === turn;
+      return false;
+    }
+
+    function executeMove(move) {
+      if (activeGameType === 'chess' && move.promo) {
+        showChessPromoModal((choice) => {
+          activeGameEngine.makeMove(move, choice);
+          resetGameSelection();
+          renderBoard();
+          updateGameHeaderUI();
+          scheduleAiIfNeeded();
+        });
+        return;
+      }
+
+      if (activeGameType === 'shogi' && move.canPromote && !move.mustPromote) {
+        showShogiPromoModal((decision) => {
+          activeGameEngine.makeMove(move, decision);
+          resetGameSelection();
+          renderBoard();
+          updateGameHeaderUI();
+          scheduleAiIfNeeded();
+        });
+        return;
+      }
+
+      activeGameEngine.makeMove(move);
+      resetGameSelection();
+      renderBoard();
+      updateGameHeaderUI();
+      scheduleAiIfNeeded();
+    }
+
+    function renderShogiHands() {
+      const topHandEl = document.getElementById('hand-top');
+      const bottomHandEl = document.getElementById('hand-bottom');
+
+      if (activeGameType !== 'shogi') {
+        topHandEl.classList.add('hidden');
+        bottomHandEl.classList.add('hidden');
+        return;
+      }
+
+      topHandEl.classList.remove('hidden');
+      bottomHandEl.classList.remove('hidden');
+
+      const buildHandHTML = (player) => {
+        const hand = activeGameEngine.hand[player];
+        let html = '';
+        for (let pt of ['R', 'B', 'G', 'S', 'N', 'L', 'P']) {
+          const count = hand[pt] || 0;
+          if (count > 0) {
+            const kanji = ShogiEngine.getKanji(pt, false, player);
+            const isSel = selectedHandPiece && selectedHandPiece.player === player && selectedHandPiece.type === pt;
+            html += `
+              <div class="hand-piece ${isSel ? 'selected' : ''}" data-player="${player}" data-type="${pt}">
+                <span>${kanji}</span>
+                <span class="hand-count">${count}</span>
+              </div>
+            `;
+          }
+        }
+        return html;
+      };
+
+      topHandEl.innerHTML = buildHandHTML('gote');
+      bottomHandEl.innerHTML = buildHandHTML('sente');
+
+      document.querySelectorAll('.hand-piece').forEach(el => {
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (isAiThinking || isAiTurn()) return;
+          const player = el.getAttribute('data-player');
+          const type = el.getAttribute('data-type');
+          if (player !== activeGameEngine.turn) return;
+
+          if (selectedHandPiece && selectedHandPiece.type === type) {
+            resetGameSelection();
+          } else {
+            selectedSquare = null;
+            selectedHandPiece = { player, type };
+            legalMoves = activeGameEngine.getLegalDrops(type);
+          }
+          renderBoard();
+        });
+      });
+    }
+
+    /* =====================================================================
+       7. HEADER, TURN & STATUS UPDATES
+       ===================================================================== */
+    function updateGameHeaderUI() {
+      if (!activeGameEngine) return;
+
+      const turn = activeGameEngine.turn;
+      const b1 = document.getElementById('banner-player1');
+      const b2 = document.getElementById('banner-player2');
+      const n1 = document.getElementById('name-p1');
+      const n2 = document.getElementById('name-p2');
+      const bg1 = document.getElementById('badge-p1');
+      const bg2 = document.getElementById('badge-p2');
+      const sBox = document.getElementById('game-status-box');
+
+      let p1Name = '', p2Name = '', p1Color = '', p2Color = '';
+
+      switch (activeGameType) {
+        case 'chess':
+          p1Name = t('white'); p2Name = t('black');
+          p1Color = '#f8fafc'; p2Color = '#1e293b';
+          b1.classList.toggle('active-turn', turn === 'white');
+          b2.classList.toggle('active-turn', turn === 'black');
+          break;
+        case 'janggi':
+          p1Name = t('cho'); p2Name = t('han');
+          p1Color = '#14b8a6'; p2Color = '#ef4444';
+          b1.classList.toggle('active-turn', turn === 'cho');
+          b2.classList.toggle('active-turn', turn === 'han');
+          break;
+        case 'shogi':
+          p1Name = t('sente'); p2Name = t('gote');
+          p1Color = '#f59e0b'; p2Color = '#94a3b8';
+          b1.classList.toggle('active-turn', turn === 'sente');
+          b2.classList.toggle('active-turn', turn === 'gote');
+          break;
+        case 'xiangqi':
+          p1Name = t('red'); p2Name = t('blackSide');
+          p1Color = '#ef4444'; p2Color = '#3b82f6';
+          b1.classList.toggle('active-turn', turn === 'red');
+          b2.classList.toggle('active-turn', turn === 'black');
+          break;
+        case 'chaturanga':
+          p1Name = t('rajaRed'); p2Name = t('rajaBlack');
+          p1Color = '#ef4444'; p2Color = '#64748b';
+          b1.classList.toggle('active-turn', turn === 'red');
+          b2.classList.toggle('active-turn', turn === 'black');
+          break;
+      }
+
+      const aiTag = ` [${t('aiBadge')}]`;
+      n1.textContent = p1Name + (gameMode === 'ai' && aiSide === 'first' ? aiTag : '');
+      n2.textContent = p2Name + (gameMode === 'ai' && aiSide === 'second' ? aiTag : '');
+      bg1.style.backgroundColor = p1Color;
+      bg2.style.backgroundColor = p2Color;
+
+      if (activeGameEngine.isGameOver) {
+        let reasonMsg = '';
+        if (activeGameEngine.winner === 'draw') {
+          reasonMsg = t('draw');
+        } else {
+          const winnerName = (activeGameEngine.winner === 'white' || activeGameEngine.winner === 'cho' ||
+            activeGameEngine.winner === 'sente' || activeGameEngine.winner === 'red') ? p1Name : p2Name;
+          const detail = activeGameEngine.resultReason === 'checkmate' ? t('checkmate') :
+            (activeGameEngine.resultReason === 'baredKing' ? (currentLang === 'ko' ? '외통 (라자 고립)' : 'King Bared') : t('stalemate'));
+          reasonMsg = `${winnerName} ${t('winner')} (${detail})`;
+        }
+        sBox.innerHTML = `<div class="status-alert status-win">🏆 ${reasonMsg}</div>`;
+        showGameOverModal(reasonMsg);
+      } else if (isAiThinking) {
+        sBox.innerHTML = `<div class="status-alert status-ai">🤖 ${t('aiThinking')}</div>`;
+      } else if (activeGameEngine.inCheck) {
+        sBox.innerHTML = `<div class="status-alert status-check">⚠️ ${t('check')}</div>`;
+      } else {
+        sBox.innerHTML = '';
+      }
+
+      updateHistoryUI();
+    }
+
+    function updateHistoryUI() {
+      const container = document.getElementById('history-container');
+      if (!activeGameEngine || activeGameEngine.history.length === 0) {
+        container.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px;">${t('noMovesYet')}</div>`;
+        return;
+      }
+
+      let html = '';
+      for (let i = 0; i < activeGameEngine.history.length; i++) {
+        const entry = activeGameEngine.history[i];
+        html += `
+          <div class="history-row">
+            <span class="history-num">${i + 1}.</span>
+            <span class="history-move">${entry.moveDesc}</span>
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+      container.scrollTop = container.scrollHeight;
+    }
+
+    /* =====================================================================
+       8. MODALS (CHESS PROMO, SHOGI PROMO, JANGGI SETUP, RULES, GAME OVER)
+       ===================================================================== */
+    function openModal(headerHtml, bodyHtml, footerHtml = '') {
+      const box = document.getElementById('modal-content-box');
+      box.innerHTML = `
+        <div class="modal-header">
+          <h2>${headerHtml}</h2>
+          <button class="btn btn-sm btn-icon" id="btn-modal-x">✕</button>
+        </div>
+        <div class="modal-body">${bodyHtml}</div>
+        ${footerHtml ? `<div class="modal-footer">${footerHtml}</div>` : ''}
+      `;
+      document.getElementById('modal-container').classList.remove('hidden');
+      document.getElementById('btn-modal-x').addEventListener('click', closeModal);
+    }
+
+    function closeModal() {
+      document.getElementById('modal-container').classList.add('hidden');
+    }
+    window.closeModal = closeModal;
+    window.showMainMenu = showMainMenu;
+
+    function showGameSetupModal(gameType, onConfirm) {
+      let selMode = gameMode;
+      let selDiff = aiDifficulty;
+      let selPlayAs = aiSide === 'first' ? 'second' : 'first';
+
+      const body = `
+        <div>
+          <h3 style="margin-top:0;">${t('modeLabel')}</h3>
+          <div class="choices-grid" style="margin-top:6px;">
+            <div class="choice-card ${selMode === 'pvp' ? 'selected' : ''}" data-setup-mode="pvp">
+              <span>👤 ${t('modePvP')}</span>
+            </div>
+            <div class="choice-card ${selMode === 'ai' ? 'selected' : ''}" data-setup-mode="ai">
+              <span>🤖 ${t('modeAI')}</span>
+            </div>
+          </div>
+
+          <div id="ai-setup-options" class="${selMode === 'ai' ? '' : 'hidden'}">
+            <h3>${t('difficultyLabel')}</h3>
+            <div class="choices-grid" style="grid-template-columns: repeat(3, 1fr); margin-top:6px;">
+              <div class="choice-card ${selDiff === 'easy' ? 'selected' : ''}" data-setup-diff="easy">
+                <span style="font-size:0.82rem; text-align:center;">${t('diffEasy')}</span>
+              </div>
+              <div class="choice-card ${selDiff === 'normal' ? 'selected' : ''}" data-setup-diff="normal">
+                <span style="font-size:0.82rem; text-align:center;">${t('diffNormal')}</span>
+              </div>
+              <div class="choice-card ${selDiff === 'hard' ? 'selected' : ''}" data-setup-diff="hard">
+                <span style="font-size:0.82rem; text-align:center;">${t('diffHard')}</span>
+              </div>
+            </div>
+
+            <h3>${t('playAsLabel')}</h3>
+            <div class="choices-grid" style="margin-top:6px;">
+              <div class="choice-card ${selPlayAs === 'first' ? 'selected' : ''}" data-setup-side="first">
+                <span>${t('playFirst')}</span>
+              </div>
+              <div class="choice-card ${selPlayAs === 'second' ? 'selected' : ''}" data-setup-side="second">
+                <span>${t('playSecond')}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const footer = `<button class="btn btn-primary" id="btn-setup-confirm">${t('startGame')}</button>`;
+      openModal(t('setupGameTitle'), body, footer);
+
+      document.querySelectorAll('[data-setup-mode]').forEach(card => {
+        card.addEventListener('click', () => {
+          selMode = card.getAttribute('data-setup-mode');
+          document.querySelectorAll('[data-setup-mode]').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          document.getElementById('ai-setup-options').classList.toggle('hidden', selMode !== 'ai');
+        });
+      });
+
+      document.querySelectorAll('[data-setup-diff]').forEach(card => {
+        card.addEventListener('click', () => {
+          selDiff = card.getAttribute('data-setup-diff');
+          document.querySelectorAll('[data-setup-diff]').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+        });
+      });
+
+      document.querySelectorAll('[data-setup-side]').forEach(card => {
+        card.addEventListener('click', () => {
+          selPlayAs = card.getAttribute('data-setup-side');
+          document.querySelectorAll('[data-setup-side]').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+        });
+      });
+
+      document.getElementById('btn-setup-confirm').addEventListener('click', () => {
+        gameMode = selMode;
+        aiDifficulty = selDiff;
+        aiSide = selPlayAs === 'first' ? 'second' : 'first';
+        closeModal();
+        onConfirm();
+      });
+    }
+
+    function showChessPromoModal(onSelect) {
+      const color = activeGameEngine.turn;
+      const pieces = [
+        { type: 'Q', name: t('queen') },
+        { type: 'R', name: t('rook') },
+        { type: 'B', name: t('bishop') },
+        { type: 'N', name: t('knight') }
+      ];
+
+      let body = `<div class="choices-grid">`;
+      for (let p of pieces) {
+        body += `
+          <div class="choice-card" data-promo="${p.type}">
+            <svg viewBox="0 0 45 45" width="45" height="45">${SVGShapes.chessPiece(p.type, color, 42)}</svg>
+            <span style="font-weight:600;">${p.name}</span>
+          </div>
+        `;
+      }
+      body += `</div>`;
+
+      openModal(t('promoteTitle'), body);
+
+      document.querySelectorAll('.choice-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const choice = card.getAttribute('data-promo');
+          closeModal();
+          onSelect(choice);
+        });
+      });
+    }
+
+    function showShogiPromoModal(onDecision) {
+      const body = `
+        <p style="margin-bottom:16px;">${t('promotePrompt')}</p>
+        <div style="display:flex; gap:12px; justify-content:center;">
+          <button class="btn btn-primary" id="btn-promo-yes" style="flex:1; padding:12px;">${t('promoteYes')}</button>
+          <button class="btn" id="btn-promo-no" style="flex:1; padding:12px;">${t('promoteNo')}</button>
+        </div>
+      `;
+      openModal(t('promoteTitle'), body);
+
+      document.getElementById('btn-promo-yes').addEventListener('click', () => {
+        closeModal();
+        onDecision(true);
+      });
+      document.getElementById('btn-promo-no').addEventListener('click', () => {
+        closeModal();
+        onDecision(false);
+      });
+    }
+
+    function showJanggiSetupModal(onConfirm) {
+      const formations = [
+        { key: 'MSMS', name: t('formation_MSMS') },
+        { key: 'SMSM', name: t('formation_SMSM') },
+        { key: 'MSSM', name: t('formation_MSSM') },
+        { key: 'SMMS', name: t('formation_SMMS') }
+      ];
+
+      let choSel = 'MSMS';
+      let hanSel = 'MSMS';
+
+      const buildOptions = (sideKey, curVal) => {
+        return formations.map(f => `
+          <div class="choice-card ${f.key === curVal ? 'selected' : ''}" data-side="${sideKey}" data-val="${f.key}">
+            <span>${f.name}</span>
+          </div>
+        `).join('');
+      };
+
+      const body = `
+        <div>
+          <h3 style="color:var(--accent-blue); margin-bottom:8px;">${t('choSetup')}</h3>
+          <div class="choices-grid" id="cho-formation-grid">${buildOptions('cho', choSel)}</div>
+          
+          <h3 style="color:var(--accent-red); margin:16px 0 8px 0;">${t('hanSetup')}</h3>
+          <div class="choices-grid" id="han-formation-grid">${buildOptions('han', hanSel)}</div>
+        </div>
+      `;
+
+      const footer = `<button class="btn btn-primary" id="btn-start-janggi">${t('startGame')}</button>`;
+
+      openModal(t('janggiSetupTitle'), body, footer);
+
+      const attachSetupHandlers = () => {
+        document.querySelectorAll('.choice-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const side = card.getAttribute('data-side');
+            const val = card.getAttribute('data-val');
+            if (side === 'cho') choSel = val;
+            else hanSel = val;
+
+            document.querySelectorAll(`.choice-card[data-side="${side}"]`).forEach(c => c.classList.remove('selected'));
+            card.classList.add('selected');
+          });
+        });
+      };
+      attachSetupHandlers();
+
+      document.getElementById('btn-start-janggi').addEventListener('click', () => {
+        closeModal();
+        onConfirm(choSel, hanSel);
+      });
+    }
+
+    function showRulesModal() {
+      let title = '', body = '';
+      switch (activeGameType) {
+        case 'chess':
+          title = t('rulesChessTitle'); body = t('rulesChessBody'); break;
+        case 'janggi':
+          title = t('rulesJanggiTitle'); body = t('rulesJanggiBody'); break;
+        case 'shogi':
+          title = t('rulesShogiTitle'); body = t('rulesShogiBody'); break;
+        case 'xiangqi':
+          title = t('rulesXiangqiTitle'); body = t('rulesXiangqiBody'); break;
+        case 'chaturanga':
+          title = t('rulesChaturangaTitle'); body = t('rulesChaturangaBody'); break;
+      }
+      openModal(title, body, `<button class="btn" id="btn-rules-close">${t('close')}</button>`);
+      document.getElementById('btn-rules-close').addEventListener('click', closeModal);
+    }
+
+    function showGameOverModal(msg) {
+      const body = `
+        <div style="text-align:center; padding:16px 0;">
+          <div style="font-size:3rem; margin-bottom:12px;">🏆</div>
+          <h2 style="font-size:1.35rem; color:var(--accent-gold); margin-bottom:8px;">${msg}</h2>
+        </div>
+      `;
+      const footer = `
+        <button class="btn" id="btn-gameover-menu">${t('backToMenu')}</button>
+        <button class="btn btn-primary" id="btn-modal-restart">${t('playAgain')}</button>
+      `;
+      openModal(t('winner'), body, footer);
+
+      document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+        closeModal();
+        showMainMenu();
+      });
+
+      document.getElementById('btn-modal-restart').addEventListener('click', () => {
+        closeModal();
+        if (activeGameType === 'janggi') {
+          showJanggiSetupModal((cho, han) => {
+            activeGameEngine = new JanggiEngine(cho, han);
+            initGameSession();
+          });
+        } else {
+          activeGameEngine.reset();
+          initGameSession();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
