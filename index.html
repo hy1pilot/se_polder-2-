@@ -577,6 +577,34 @@
       border-color: var(--accent-blue);
       background: rgba(56, 189, 248, 0.15);
     }
+    .rooms-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 180px;
+      overflow-y: auto;
+      margin-top: 8px;
+      padding: 6px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+    }
+    .room-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-size: 0.82rem;
+    }
+    .room-item:hover {
+      border-color: var(--accent-blue);
+      background: #232a3a;
+    }
 
     /* SVG Interactive Elements */
     .svg-cell {
@@ -621,6 +649,9 @@
       <div class="menu-hero">
         <h1 data-i18n="menuTitle">전통 보드게임 5종 모음</h1>
         <p data-i18n="menuSubtitle">하나의 기기에서 두 명이 번갈아 두는 2인 대전(핫시트). 플레이할 게임을 선택하세요:</p>
+        <div style="margin-top:14px;">
+          <button class="btn btn-sm" id="btn-open-rooms" style="border-color: var(--accent-blue); color: var(--accent-blue);" data-i18n="openRoomsBtn">🌐 열린 방 보기</button>
+        </div>
       </div>
 
       <div class="game-grid">
@@ -886,6 +917,14 @@
         errNoRoomCode: "Please enter a room code.",
         errRoomNotFound: "Room not found or invalid URL.",
         errGameMismatch: "This room is for a different game: ",
+        openRoomsBtn: "🌐 Open Rooms",
+        openRoomsTitle: "Open Online Rooms",
+        refreshRooms: "Refresh",
+        loadingRooms: "Loading open rooms...",
+        noOpenRooms: "No open rooms waiting right now.",
+        joinThisRoom: "Join",
+        justNow: "just now",
+        minsAgo: "m ago",
         // Rules dialogs
         rulesChessTitle: "Western Chess Rules",
         rulesChessBody: `<h3>Objective</h3><p>Checkmate the opponent's King.</p><h3>Special Rules</h3><ul><li><strong>Castling:</strong> If neither the King nor the chosen Rook has moved, and squares between are empty with no squares under check.</li><li><strong>En Passant:</strong> If an enemy pawn advances two squares past yours, you can capture it diagonally on the very next turn.</li><li><strong>Promotion:</strong> A pawn reaching the opposite 8th rank promotes to a Queen, Rook, Bishop, or Knight.</li><li><strong>Stalemate:</strong> If a player has no legal moves and is not in check, the game is a draw.</li></ul>`,
@@ -994,6 +1033,14 @@
         errNoRoomCode: "방 코드를 입력해 주세요.",
         errRoomNotFound: "방을 찾을 수 없거나 DB URL이 올바르지 않습니다.",
         errGameMismatch: "다른 게임의 방입니다: ",
+        openRoomsBtn: "🌐 열린 방 보기",
+        openRoomsTitle: "현재 열린 온라인 방",
+        refreshRooms: "새로고침",
+        loadingRooms: "열린 방 목록 불러오는 중...",
+        noOpenRooms: "현재 대기 중인 열린 방이 없습니다.",
+        joinThisRoom: "참가",
+        justNow: "방금 전",
+        minsAgo: "분 전",
         // Rules dialogs
         rulesChessTitle: "서양 체스 규칙",
         rulesChessBody: `<h3>승리 목표</h3><p>상대방의 킹을 체크메이트(외통수)하면 승리합니다.</p><h3>특수 규칙</h3><ul><li><strong>캐슬링:</strong> 킹과 룩이 한 번도 움직이지 않았고, 사이가 비어 있으며, 킹이 지나는 칸이 공격받지 않을 때 킹을 두 칸 옮기며 룩을 넘깁니다.</li><li><strong>앙파상:</strong> 상대 폰이 두 칸 전진하여 내 폰 옆에 왔을 때, 바로 다음 턴에 대각선으로 지나친 칸으로 잡을 수 있습니다.</li><li><strong>프로모션:</strong> 폰이 상대 끝선(8랭크)에 도달하면 퀸, 룩, 비숍, 나이트 중 하나로 승급합니다.</li><li><strong>스테일메이트:</strong> 체크 상태가 아닌데 합법적인 수가 없으면 무승부가 됩니다.</li></ul>`,
@@ -1992,10 +2039,10 @@
 
           case 'elephant': {
             const elephantMoves = [
-              { step1: [0, -1], diags: [{ diag1: [-1, -1], dest: [-1, -2] }, { diag1: [1, -1], dest: [1, -2] }] },
-              { step1: [0, 1], diags: [{ diag1: [-1, 1], dest: [-1, 2] }, { diag1: [1, 1], dest: [1, 2] }] },
-              { step1: [-1, 0], diags: [{ diag1: [-1, -1], dest: [-2, -1] }, { diag1: [-1, 1], dest: [-2, 1] }] },
-              { step1: [1, 0], diags: [{ diag1: [1, -1], dest: [2, -1] }, { diag1: [1, 1], dest: [2, 1] }] }
+              { step1: [0, -1], diags: [{ diag1: [-1, -1], dest: [-2, -3] }, { diag1: [1, -1], dest: [2, -3] }] },
+              { step1: [0, 1], diags: [{ diag1: [-1, 1], dest: [-2, 3] }, { diag1: [1, 1], dest: [2, 3] }] },
+              { step1: [-1, 0], diags: [{ diag1: [-1, -1], dest: [-3, -2] }, { diag1: [-1, 1], dest: [-3, 2] }] },
+              { step1: [1, 0], diags: [{ diag1: [1, -1], dest: [3, -2] }, { diag1: [1, 1], dest: [3, 2] }] }
             ];
 
             for (let em of elephantMoves) {
@@ -3413,6 +3460,10 @@
     let selectedSquare = null;
     let selectedHandPiece = null;
     let legalMoves = [];
+    let hoveredSquare = null;
+    let hoverLegalMoves = [];
+    let hoveredIsOpponent = false;
+    let currentBoardMetrics = { pad: 20, step: 50, isInter: false };
 
     let gameMode = 'pvp'; // 'pvp', 'ai', or 'online'
     let aiDifficulty = 'normal'; // 'easy', 'normal', 'hard'
@@ -3501,6 +3552,39 @@
         this.guestJoined = true;
         this.syncedMoveCount = 0;
         return { roomData: data };
+      }
+
+      async fetchOpenRooms(rawUrl, filterGameType = null) {
+        const dbUrl = this.normalizeUrl(rawUrl);
+        if (!this.isValidUrl(dbUrl)) throw new Error('Invalid DB URL');
+        this.dbUrl = dbUrl;
+        localStorage.setItem('tbg_firebase_url', dbUrl);
+
+        const res = await fetch(`${dbUrl}/rooms.json`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        if (!data || typeof data !== 'object') return [];
+
+        const now = Date.now();
+        const maxAgeMs = 24 * 60 * 60 * 1000;
+        const rooms = [];
+
+        for (const [code, r] of Object.entries(data)) {
+          if (!r || typeof r !== 'object') continue;
+          if (r.guestJoined) continue;
+          if (r.createdAt && (now - r.createdAt > maxAgeMs)) continue;
+          if (filterGameType && r.gameType !== filterGameType) continue;
+          rooms.push({
+            code,
+            gameType: r.gameType || 'chess',
+            createdAt: r.createdAt || 0,
+            choSetup: r.choSetup,
+            hanSetup: r.hanSetup
+          });
+        }
+
+        rooms.sort((a, b) => b.createdAt - a.createdAt);
+        return rooms;
       }
 
       startListening() {
@@ -3721,6 +3805,8 @@
         });
       });
 
+      document.getElementById('btn-open-rooms').addEventListener('click', showOpenRoomsModal);
+
       document.getElementById('btn-back-menu').addEventListener('click', showMainMenu);
       document.getElementById('btn-restart').addEventListener('click', () => {
         cancelPendingAi();
@@ -3937,6 +4023,9 @@
       selectedSquare = null;
       selectedHandPiece = null;
       legalMoves = [];
+      hoveredSquare = null;
+      hoverLegalMoves = [];
+      hoveredIsOpponent = false;
     }
 
     /* =====================================================================
@@ -3953,6 +4042,7 @@
 
       const pad = isInter ? 35 : 20;
       const step = 50;
+      currentBoardMetrics = { pad, step, isInter };
       const width = isInter ? (cols - 1) * step + pad * 2 : cols * step + pad * 2;
       const height = isInter ? (rows - 1) * step + pad * 2 : rows * step + pad * 2;
 
@@ -3961,9 +4051,11 @@
 
       svg += renderBoardBackground(activeGameType, width, height, pad, step, cols, rows);
       svg += renderHighlights(pad, step, isInter);
+      svg += `<g id="layer-hover-highlights">${renderHoverHighlights(pad, step, isInter)}</g>`;
       svg += renderGridLines(activeGameType, pad, step, cols, rows, isInter);
       svg += renderPiecesLayer(pad, step, isInter, cols, rows);
       svg += renderLegalMoveIndicators(pad, step, isInter);
+      svg += `<g id="layer-hover-moves">${renderHoverMoveIndicators(pad, step, isInter)}</g>`;
       svg += renderHitTargets(pad, step, isInter, cols, rows);
 
       svg += `</svg>`;
@@ -4180,6 +4272,64 @@
       return mSvg;
     }
 
+    function getPieceMovesForHover(x, y) {
+      const piece = activeGameEngine.getPieceAt(x, y);
+      if (!piece) return { moves: [], isOpponent: false };
+      if (isFriendlyPiece(piece)) {
+        return { moves: activeGameEngine.getLegalMoves({ x, y }), isOpponent: false };
+      }
+      const savedTurn = activeGameEngine.turn;
+      const firstKey = getAiPlayerKey(activeGameType, 'first');
+      const secondKey = getAiPlayerKey(activeGameType, 'second');
+      activeGameEngine.turn = savedTurn === firstKey ? secondKey : firstKey;
+      let moves = [];
+      try {
+        moves = activeGameEngine.getLegalMoves({ x, y });
+      } finally {
+        activeGameEngine.turn = savedTurn;
+      }
+      return { moves, isOpponent: true };
+    }
+
+    function renderHoverHighlights(pad, step, isInter) {
+      if (!hoveredSquare) return '';
+      const cx = isInter ? pad + hoveredSquare.x * step : pad + hoveredSquare.x * step + step / 2;
+      const cy = isInter ? pad + hoveredSquare.y * step : pad + hoveredSquare.y * step + step / 2;
+      const stroke = hoveredIsOpponent ? '#c084fc' : 'var(--accent-blue)';
+      const fill = hoveredIsOpponent ? 'rgba(192, 132, 252, 0.14)' : 'rgba(56, 189, 248, 0.12)';
+      return `<rect x="${cx - step/2}" y="${cy - step/2}" width="${step}" height="${step}" fill="${fill}" stroke="${stroke}" stroke-width="2" stroke-dasharray="4,3" rx="4"/>`;
+    }
+
+    function renderHoverMoveIndicators(pad, step, isInter) {
+      if (!hoverLegalMoves || hoverLegalMoves.length === 0) return '';
+      let mSvg = '';
+      const emptyFill = hoveredIsOpponent ? 'rgba(192, 132, 252, 0.22)' : 'rgba(56, 189, 248, 0.22)';
+      const emptyStroke = hoveredIsOpponent ? '#c084fc' : 'var(--accent-blue)';
+      const capFill = hoveredIsOpponent ? 'rgba(244, 114, 182, 0.14)' : 'rgba(251, 146, 60, 0.12)';
+      const capStroke = hoveredIsOpponent ? '#f472b6' : '#fb923c';
+
+      for (let m of hoverLegalMoves) {
+        const target = m.to;
+        const cx = isInter ? pad + target.x * step : pad + target.x * step + step / 2;
+        const cy = isInter ? pad + target.y * step : pad + target.y * step + step / 2;
+
+        if (m.capture) {
+          mSvg += `<circle cx="${cx}" cy="${cy}" r="${step * 0.42}" fill="${capFill}" stroke="${capStroke}" stroke-width="2.2" stroke-dasharray="4,3"/>`;
+        } else {
+          mSvg += `<circle cx="${cx}" cy="${cy}" r="${step * 0.18}" fill="${emptyFill}" stroke="${emptyStroke}" stroke-width="1.8" stroke-dasharray="3,2"/>`;
+        }
+      }
+      return mSvg;
+    }
+
+    function updateHoverLayers() {
+      const hh = document.getElementById('layer-hover-highlights');
+      const hm = document.getElementById('layer-hover-moves');
+      const { pad, step, isInter } = currentBoardMetrics;
+      if (hh) hh.innerHTML = renderHoverHighlights(pad, step, isInter);
+      if (hm) hm.innerHTML = renderHoverMoveIndicators(pad, step, isInter);
+    }
+
     function renderHitTargets(pad, step, isInter, cols, rows) {
       let targets = '';
       for (let y = 0; y < rows; y++) {
@@ -4199,7 +4349,52 @@
           const y = parseInt(cell.getAttribute('data-y'));
           handleCellClick(x, y);
         });
+
+        cell.addEventListener('mouseenter', () => {
+          if (!activeGameEngine || activeGameEngine.isGameOver || selectedHandPiece) {
+            if (hoveredSquare) {
+              hoveredSquare = null;
+              hoverLegalMoves = [];
+              hoveredIsOpponent = false;
+              updateHoverLayers();
+            }
+            return;
+          }
+          const x = parseInt(cell.getAttribute('data-x'));
+          const y = parseInt(cell.getAttribute('data-y'));
+          if (selectedSquare && selectedSquare.x === x && selectedSquare.y === y) {
+            hoveredSquare = null;
+            hoverLegalMoves = [];
+            hoveredIsOpponent = false;
+            updateHoverLayers();
+            return;
+          }
+          const piece = activeGameEngine.getPieceAt(x, y);
+          if (piece) {
+            const res = getPieceMovesForHover(x, y);
+            hoveredSquare = { x, y };
+            hoverLegalMoves = res.moves;
+            hoveredIsOpponent = res.isOpponent;
+          } else {
+            hoveredSquare = null;
+            hoverLegalMoves = [];
+            hoveredIsOpponent = false;
+          }
+          updateHoverLayers();
+        });
       });
+
+      const boardSvg = document.querySelector('#board-mount svg');
+      if (boardSvg) {
+        boardSvg.addEventListener('mouseleave', () => {
+          if (hoveredSquare || hoverLegalMoves.length > 0) {
+            hoveredSquare = null;
+            hoverLegalMoves = [];
+            hoveredIsOpponent = false;
+            updateHoverLayers();
+          }
+        });
+      }
     }
 
     function handleCellClick(x, y) {
@@ -4512,6 +4707,118 @@
     window.closeModal = closeModal;
     window.showMainMenu = showMainMenu;
 
+    function formatRoomAge(createdAt) {
+      if (!createdAt) return '';
+      const mins = Math.floor((Date.now() - createdAt) / 60000);
+      if (mins < 1) return t('justNow');
+      return `${mins}${t('minsAgo')}`;
+    }
+
+    function getGameDisplayName(gameType) {
+      const map = {
+        chess: 'gameChess',
+        janggi: 'gameJanggi',
+        shogi: 'gameShogi',
+        xiangqi: 'gameXiangqi',
+        chaturanga: 'gameChaturanga'
+      };
+      return t(map[gameType] || 'gameChess');
+    }
+
+    function launchJoinedOnlineRoom(gameType, roomData) {
+      gameMode = 'online';
+      activeGameType = gameType;
+      document.getElementById('menu-view').classList.add('hidden');
+      document.getElementById('game-view').classList.remove('hidden');
+
+      const passBtn = document.getElementById('btn-pass-turn');
+      passBtn.classList.toggle('hidden', gameType !== 'janggi');
+
+      const mount = document.getElementById('board-mount');
+      mount.classList.toggle('rectangular', gameType === 'janggi' || gameType === 'xiangqi');
+
+      if (gameType === 'chess') activeGameEngine = new ChessEngine();
+      else if (gameType === 'janggi') activeGameEngine = new JanggiEngine(roomData.choSetup || 'MSMS', roomData.hanSetup || 'MSMS');
+      else if (gameType === 'shogi') activeGameEngine = new ShogiEngine();
+      else if (gameType === 'xiangqi') activeGameEngine = new XiangqiEngine();
+      else if (gameType === 'chaturanga') activeGameEngine = new ChaturangaEngine();
+
+      initGameSession();
+    }
+
+    function showOpenRoomsModal() {
+      const body = `
+        <div>
+          <h3 style="margin-top:0;">${t('firebaseUrlLabel')}</h3>
+          <div style="display:flex; gap:8px;">
+            <input type="url" id="modal-rooms-db-url" class="input-field" value="${esc(onlineMgr.dbUrl)}" placeholder="${esc(t('firebaseUrlPlaceholder'))}">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-modal-refresh-rooms" style="white-space:nowrap;">↻ ${t('refreshRooms')}</button>
+          </div>
+          <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${t('firebaseHelp')}</p>
+          <div id="modal-open-rooms-list" class="rooms-list" style="max-height:260px; margin-top:12px;"></div>
+          <div id="modal-rooms-error" style="color:var(--accent-red); font-size:0.8rem; margin-top:8px;"></div>
+        </div>
+      `;
+      openModal(t('openRoomsTitle'), body, `<button class="btn" id="btn-open-rooms-close">${t('close')}</button>`);
+      document.getElementById('btn-open-rooms-close').addEventListener('click', closeModal);
+
+      const loadAllRooms = async () => {
+        const listEl = document.getElementById('modal-open-rooms-list');
+        const errEl = document.getElementById('modal-rooms-error');
+        errEl.textContent = '';
+        const dbUrl = document.getElementById('modal-rooms-db-url').value;
+        if (!onlineMgr.isValidUrl(dbUrl)) {
+          listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('errNoDbUrl')}</div>`;
+          return;
+        }
+        listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('loadingRooms')}</div>`;
+        try {
+          const rooms = await onlineMgr.fetchOpenRooms(dbUrl, null);
+          if (rooms.length === 0) {
+            listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('noOpenRooms')}</div>`;
+            return;
+          }
+          listEl.innerHTML = rooms.map(r => `
+            <div class="room-item" data-join-code="${esc(r.code)}" data-join-game="${esc(r.gameType)}">
+              <div>
+                <span class="room-code-pill" style="font-size:0.92rem;">${esc(r.code)}</span>
+                <span style="font-weight:600; margin-left:8px;">${esc(getGameDisplayName(r.gameType))}</span>
+                <span style="color:var(--text-muted); margin-left:6px; font-size:0.75rem;">${formatRoomAge(r.createdAt)}</span>
+              </div>
+              <span class="btn btn-sm btn-primary">${t('joinThisRoom')}</span>
+            </div>
+          `).join('');
+
+          listEl.querySelectorAll('[data-join-code]').forEach(item => {
+            item.addEventListener('click', async () => {
+              const code = item.getAttribute('data-join-code');
+              const gType = item.getAttribute('data-join-game');
+              try {
+                const res = await onlineMgr.joinRoom(dbUrl, code, gType);
+                if (res.error) {
+                  errEl.textContent = t('errRoomNotFound');
+                  return;
+                }
+                closeModal();
+                launchJoinedOnlineRoom(gType, res.roomData);
+              } catch (err) {
+                errEl.textContent = t('errRoomNotFound') + ' (' + err.message + ')';
+              }
+            });
+          });
+        } catch (err) {
+          listEl.innerHTML = `<div style="color:var(--accent-red); text-align:center; padding:12px;">${t('errRoomNotFound')}</div>`;
+        }
+      };
+
+      document.getElementById('btn-modal-refresh-rooms').addEventListener('click', loadAllRooms);
+      if (onlineMgr.isValidUrl(onlineMgr.dbUrl)) {
+        loadAllRooms();
+      } else {
+        document.getElementById('modal-open-rooms-list').innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('errNoDbUrl')}</div>`;
+      }
+    }
+
     function showGameSetupModal(gameType, onConfirm) {
       let selMode = gameMode;
       let selDiff = aiDifficulty;
@@ -4575,6 +4882,11 @@
 
             <div id="online-join-code-wrap" class="hidden" style="margin-top:10px;">
               <input type="text" id="input-room-code" class="input-field" maxlength="8" placeholder="${esc(t('enterRoomCode'))}" style="text-transform:uppercase; font-family:monospace; letter-spacing:2px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                <span style="font-size:0.8rem; font-weight:700; color:var(--text-secondary);">${t('openRoomsTitle')}</span>
+                <button type="button" class="btn btn-sm" id="btn-refresh-inline-rooms">↻ ${t('refreshRooms')}</button>
+              </div>
+              <div id="inline-open-rooms-list" class="rooms-list"></div>
             </div>
 
             <div id="online-setup-error" style="color:var(--accent-red); font-size:0.8rem; margin-top:8px;"></div>
@@ -4611,14 +4923,52 @@
         });
       });
 
+      const loadInlineRooms = async () => {
+        const listEl = document.getElementById('inline-open-rooms-list');
+        const dbUrl = document.getElementById('input-firebase-url').value;
+        if (!onlineMgr.isValidUrl(dbUrl)) {
+          listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${t('errNoDbUrl')}</div>`;
+          return;
+        }
+        listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${t('loadingRooms')}</div>`;
+        try {
+          const rooms = await onlineMgr.fetchOpenRooms(dbUrl, gameType);
+          if (rooms.length === 0) {
+            listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${t('noOpenRooms')}</div>`;
+            return;
+          }
+          listEl.innerHTML = rooms.map(r => `
+            <div class="room-item" data-pick-room="${esc(r.code)}">
+              <div>
+                <span class="room-code-pill" style="font-size:0.9rem;">${esc(r.code)}</span>
+                <span style="color:var(--text-muted); margin-left:8px;">${formatRoomAge(r.createdAt)}</span>
+              </div>
+              <span class="btn btn-sm btn-primary">${t('joinThisRoom')}</span>
+            </div>
+          `).join('');
+          listEl.querySelectorAll('[data-pick-room]').forEach(item => {
+            item.addEventListener('click', () => {
+              document.getElementById('input-room-code').value = item.getAttribute('data-pick-room');
+              document.getElementById('btn-setup-confirm').click();
+            });
+          });
+        } catch (err) {
+          listEl.innerHTML = `<div style="color:var(--accent-red); text-align:center; padding:8px; font-size:0.78rem;">${t('errRoomNotFound')}</div>`;
+        }
+      };
+
       document.querySelectorAll('[data-online-act]').forEach(card => {
         card.addEventListener('click', () => {
           selOnlineAction = card.getAttribute('data-online-act');
           document.querySelectorAll('[data-online-act]').forEach(c => c.classList.remove('selected'));
           card.classList.add('selected');
-          document.getElementById('online-join-code-wrap').classList.toggle('hidden', selOnlineAction !== 'join');
+          const isJoin = selOnlineAction === 'join';
+          document.getElementById('online-join-code-wrap').classList.toggle('hidden', !isJoin);
+          if (isJoin) loadInlineRooms();
         });
       });
+
+      document.getElementById('btn-refresh-inline-rooms').addEventListener('click', loadInlineRooms);
 
       document.getElementById('btn-setup-confirm').addEventListener('click', async () => {
         if (selMode !== 'online') {
