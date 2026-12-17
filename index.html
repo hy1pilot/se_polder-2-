@@ -896,10 +896,19 @@
         aiThinking: "AI is thinking...",
         aiBadge: "AI",
         // Online Multiplayer
-        modeOnline: "Online (Firebase RTDB)",
+        modeOnline: "Online (Firebase / Supabase)",
+        providerLabel: "Backend Provider",
+        providerFirebase: "Firebase RTDB",
+        providerSupabase: "Supabase",
         firebaseUrlLabel: "Firebase Realtime DB URL",
         firebaseUrlPlaceholder: "https://your-project-default-rtdb.firebaseio.com",
-        firebaseHelp: "Create a free Firebase project → Realtime Database (Test Mode) and paste the URL here. Saved automatically.",
+        firebaseHelp: "Create a free Firebase project → Realtime Database (Test Mode) and paste the URL here.",
+        supabaseUrlLabel: "Supabase Project URL",
+        supabaseUrlPlaceholder: "https://xxxxx.supabase.co",
+        supabaseKeyLabel: "Supabase Anon Key",
+        supabaseKeyPlaceholder: "eyJhbGciOiJIUzI1NiIs...",
+        supabaseHelp: "Create a 'rooms' table in Supabase SQL Editor and paste Project URL + anon key here.",
+        errNoSbCreds: "Please enter both a valid Supabase URL (https://...) and Anon Key.",
         onlineActionLabel: "Room Action",
         createRoom: "Create Room (Host)",
         joinRoom: "Join Room (Guest)",
@@ -1012,10 +1021,19 @@
         aiThinking: "컴퓨터가 생각 중입니다...",
         aiBadge: "AI",
         // Online Multiplayer
-        modeOnline: "온라인 대전 (Firebase)",
+        modeOnline: "온라인 대전 (Firebase / Supabase)",
+        providerLabel: "서버리스 백엔드 선택",
+        providerFirebase: "Firebase RTDB",
+        providerSupabase: "Supabase",
         firebaseUrlLabel: "Firebase Realtime DB URL",
         firebaseUrlPlaceholder: "https://your-project-default-rtdb.firebaseio.com",
-        firebaseHelp: "무료 Firebase 프로젝트 생성 → Realtime Database(테스트 모드) URL을 붙여넣으세요. 브라우저에 자동 저장됩니다.",
+        firebaseHelp: "무료 Firebase 프로젝트 생성 → Realtime Database(테스트 모드) URL을 붙여넣으세요.",
+        supabaseUrlLabel: "Supabase Project URL",
+        supabaseUrlPlaceholder: "https://xxxxx.supabase.co",
+        supabaseKeyLabel: "Supabase Anon Key",
+        supabaseKeyPlaceholder: "eyJhbGciOiJIUzI1NiIs...",
+        supabaseHelp: "Supabase SQL Editor에서 'rooms' 테이블을 만든 뒤 Project URL과 anon key를 입력하세요.",
+        errNoSbCreds: "올바른 Supabase URL(https://...)과 Anon Key를 모두 입력해 주세요.",
         onlineActionLabel: "방 선택",
         createRoom: "방 만들기 (호스트)",
         joinRoom: "방 참가 (게스트)",
@@ -3473,11 +3491,15 @@
 
     class OnlineManager {
       constructor() {
+        this.provider = localStorage.getItem('tbg_online_provider') || 'firebase';
         this.dbUrl = localStorage.getItem('tbg_firebase_url') || '';
+        this.sbUrl = localStorage.getItem('tbg_sb_url') || '';
+        this.sbKey = localStorage.getItem('tbg_sb_key') || '';
         this.roomId = null;
         this.role = null; // 'host' ('first') or 'guest' ('second')
         this.guestJoined = false;
         this.syncedMoveCount = 0;
+        this.movesCache = [];
         this.eventSource = null;
         this.pollTimer = null;
       }
@@ -3490,6 +3512,36 @@
         return /^https?:\/\/.+/.test(this.normalizeUrl(url));
       }
 
+      setConfig(cfg) {
+        this.provider = cfg.provider || 'firebase';
+        localStorage.setItem('tbg_online_provider', this.provider);
+        if (this.provider === 'firebase') {
+          this.dbUrl = this.normalizeUrl(cfg.dbUrl);
+          localStorage.setItem('tbg_firebase_url', this.dbUrl);
+        } else {
+          this.sbUrl = this.normalizeUrl(cfg.sbUrl);
+          this.sbKey = (cfg.sbKey || '').trim();
+          localStorage.setItem('tbg_sb_url', this.sbUrl);
+          localStorage.setItem('tbg_sb_key', this.sbKey);
+        }
+      }
+
+      isConfigValid(cfg) {
+        if ((cfg.provider || 'firebase') === 'firebase') {
+          return this.isValidUrl(cfg.dbUrl);
+        }
+        return this.isValidUrl(cfg.sbUrl) && !!(cfg.sbKey || '').trim();
+      }
+
+      sbHeaders(extra = {}) {
+        return {
+          'apikey': this.sbKey,
+          'Authorization': `Bearer ${this.sbKey}`,
+          'Content-Type': 'application/json',
+          ...extra
+        };
+      }
+
       generateCode() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let code = '';
@@ -3499,16 +3551,33 @@
         return code;
       }
 
-      async createRoom(rawUrl, gameType, extra = {}) {
-        const dbUrl = this.normalizeUrl(rawUrl);
-        this.dbUrl = dbUrl;
-        localStorage.setItem('tbg_firebase_url', dbUrl);
-
+      async createRoom(cfg, gameType, extra = {}) {
+        this.setConfig(cfg);
         this.close();
         this.roomId = this.generateCode();
         this.role = 'host';
         this.guestJoined = false;
         this.syncedMoveCount = 0;
+        this.movesCache = [];
+
+        if (this.provider === 'supabase') {
+          const row = {
+            code: this.roomId,
+            game_type: gameType,
+            guest_joined: false,
+            cho_setup: extra.choSetup || null,
+            han_setup: extra.hanSetup || null,
+            moves: [],
+            created_at: Date.now()
+          };
+          const res = await fetch(`${this.sbUrl}/rest/v1/rooms`, {
+            method: 'POST',
+            headers: this.sbHeaders({ 'Prefer': 'return=minimal' }),
+            body: JSON.stringify(row)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return this.roomId;
+        }
 
         const payload = {
           gameType,
@@ -3516,8 +3585,7 @@
           createdAt: Date.now(),
           ...extra
         };
-
-        const res = await fetch(`${dbUrl}/rooms/${this.roomId}.json`, {
+        const res = await fetch(`${this.dbUrl}/rooms/${this.roomId}.json`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -3526,13 +3594,45 @@
         return this.roomId;
       }
 
-      async joinRoom(rawUrl, roomCode, expectedGameType) {
-        const dbUrl = this.normalizeUrl(rawUrl);
+      async joinRoom(cfg, roomCode, expectedGameType) {
+        this.setConfig(cfg);
         const code = (roomCode || '').trim().toUpperCase();
-        this.dbUrl = dbUrl;
-        localStorage.setItem('tbg_firebase_url', dbUrl);
 
-        const res = await fetch(`${dbUrl}/rooms/${code}.json`);
+        if (this.provider === 'supabase') {
+          const res = await fetch(`${this.sbUrl}/rest/v1/rooms?code=eq.${encodeURIComponent(code)}&select=*`, {
+            headers: this.sbHeaders()
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const rows = await res.json();
+          if (!rows || rows.length === 0) return { error: 'not_found' };
+          const r = rows[0];
+          if (r.game_type !== expectedGameType) {
+            return { error: 'mismatch', actualGame: r.game_type };
+          }
+          await fetch(`${this.sbUrl}/rest/v1/rooms?code=eq.${encodeURIComponent(code)}`, {
+            method: 'PATCH',
+            headers: this.sbHeaders({ 'Prefer': 'return=minimal' }),
+            body: JSON.stringify({ guest_joined: true })
+          });
+
+          this.close();
+          this.roomId = code;
+          this.role = 'guest';
+          this.guestJoined = true;
+          this.syncedMoveCount = 0;
+          this.movesCache = [];
+          return {
+            roomData: {
+              gameType: r.game_type,
+              guestJoined: true,
+              choSetup: r.cho_setup,
+              hanSetup: r.han_setup,
+              moves: r.moves || []
+            }
+          };
+        }
+
+        const res = await fetch(`${this.dbUrl}/rooms/${code}.json`);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!data) return { error: 'not_found' };
@@ -3540,7 +3640,7 @@
           return { error: 'mismatch', actualGame: data.gameType };
         }
 
-        await fetch(`${dbUrl}/rooms/${code}.json`, {
+        await fetch(`${this.dbUrl}/rooms/${code}.json`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ guestJoined: true })
@@ -3551,24 +3651,43 @@
         this.role = 'guest';
         this.guestJoined = true;
         this.syncedMoveCount = 0;
+        this.movesCache = [];
         return { roomData: data };
       }
 
-      async fetchOpenRooms(rawUrl, filterGameType = null) {
-        const dbUrl = this.normalizeUrl(rawUrl);
-        if (!this.isValidUrl(dbUrl)) throw new Error('Invalid DB URL');
-        this.dbUrl = dbUrl;
-        localStorage.setItem('tbg_firebase_url', dbUrl);
+      async fetchOpenRooms(cfg, filterGameType = null) {
+        this.setConfig(cfg);
+        if (!this.isConfigValid(cfg)) throw new Error('Invalid config');
 
-        const res = await fetch(`${dbUrl}/rooms.json`);
+        const now = Date.now();
+        const maxAgeMs = 24 * 60 * 60 * 1000;
+
+        if (this.provider === 'supabase') {
+          let url = `${this.sbUrl}/rest/v1/rooms?guest_joined=eq.false&order=created_at.desc&select=*`;
+          if (filterGameType) {
+            url += `&game_type=eq.${encodeURIComponent(filterGameType)}`;
+          }
+          const res = await fetch(url, { headers: this.sbHeaders() });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const rows = await res.json();
+          if (!Array.isArray(rows)) return [];
+          return rows
+            .filter(r => !r.created_at || (now - r.created_at <= maxAgeMs))
+            .map(r => ({
+              code: r.code,
+              gameType: r.game_type || 'chess',
+              createdAt: r.created_at || 0,
+              choSetup: r.cho_setup,
+              hanSetup: r.han_setup
+            }));
+        }
+
+        const res = await fetch(`${this.dbUrl}/rooms.json`);
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!data || typeof data !== 'object') return [];
 
-        const now = Date.now();
-        const maxAgeMs = 24 * 60 * 60 * 1000;
         const rooms = [];
-
         for (const [code, r] of Object.entries(data)) {
           if (!r || typeof r !== 'object') continue;
           if (r.guestJoined) continue;
@@ -3582,13 +3701,22 @@
             hanSetup: r.hanSetup
           });
         }
-
         rooms.sort((a, b) => b.createdAt - a.createdAt);
         return rooms;
       }
 
       startListening() {
-        if (!this.dbUrl || !this.roomId) return;
+        if (!this.roomId) return;
+
+        if (this.provider === 'supabase') {
+          if (!this.sbUrl || !this.sbKey) return;
+          this.pollTimer = setInterval(() => {
+            this.fetchFullSync();
+          }, 1200);
+          return;
+        }
+
+        if (!this.dbUrl) return;
         const url = `${this.dbUrl}/rooms/${this.roomId}.json`;
 
         if (typeof EventSource !== 'undefined') {
@@ -3604,7 +3732,6 @@
           this.eventSource.addEventListener('patch', handleEvent);
         }
 
-        // Fallback poll only when SSE is not open
         this.pollTimer = setInterval(() => {
           if (!this.eventSource || this.eventSource.readyState !== EventSource.OPEN) {
             this.fetchFullSync();
@@ -3613,8 +3740,23 @@
       }
 
       async fetchFullSync() {
-        if (!this.dbUrl || !this.roomId || gameMode !== 'online') return;
+        if (!this.roomId || gameMode !== 'online') return;
         try {
+          if (this.provider === 'supabase') {
+            if (!this.sbUrl || !this.sbKey) return;
+            const res = await fetch(`${this.sbUrl}/rest/v1/rooms?code=eq.${encodeURIComponent(this.roomId)}&select=guest_joined,moves`, {
+              headers: this.sbHeaders()
+            });
+            if (!res.ok) return;
+            const rows = await res.json();
+            if (rows && rows.length > 0) {
+              const r = rows[0];
+              this.handleServerEvent('/', { guestJoined: r.guest_joined, moves: r.moves || [] });
+            }
+            return;
+          }
+
+          if (!this.dbUrl) return;
           const res = await fetch(`${this.dbUrl}/rooms/${this.roomId}.json`);
           if (!res.ok) return;
           const data = await res.json();
@@ -3675,6 +3817,7 @@
 
       applySingleRemoteMove(payload, deferRender = false) {
         this.syncedMoveCount++;
+        this.movesCache.push(payload);
         if (payload.isPass && activeGameEngine.passTurn) {
           activeGameEngine.passTurn();
         } else if (activeGameType === 'chess') {
@@ -3692,10 +3835,21 @@
       }
 
       async sendMove(payload) {
-        if (gameMode !== 'online' || !this.dbUrl || !this.roomId) return;
+        if (gameMode !== 'online' || !this.roomId) return;
         const idx = this.syncedMoveCount;
         this.syncedMoveCount++;
+        this.movesCache.push(payload);
         try {
+          if (this.provider === 'supabase') {
+            if (!this.sbUrl || !this.sbKey) return;
+            await fetch(`${this.sbUrl}/rest/v1/rooms?code=eq.${encodeURIComponent(this.roomId)}`, {
+              method: 'PATCH',
+              headers: this.sbHeaders({ 'Prefer': 'return=minimal' }),
+              body: JSON.stringify({ moves: this.movesCache })
+            });
+            return;
+          }
+          if (!this.dbUrl) return;
           await fetch(`${this.dbUrl}/rooms/${this.roomId}/moves/${idx}.json`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -4746,16 +4900,56 @@
       initGameSession();
     }
 
+    function buildProviderConfigHTML(prefix, provider) {
+      return `
+        <h3>${t('providerLabel')}</h3>
+        <div class="choices-grid" style="margin-top:6px;">
+          <div class="choice-card ${provider === 'firebase' ? 'selected' : ''}" data-${prefix}-prov="firebase">
+            <span style="font-size:0.84rem;">🔥 ${t('providerFirebase')}</span>
+          </div>
+          <div class="choice-card ${provider === 'supabase' ? 'selected' : ''}" data-${prefix}-prov="supabase">
+            <span style="font-size:0.84rem;">⚡ ${t('providerSupabase')}</span>
+          </div>
+        </div>
+        <div id="${prefix}-fb-fields" class="${provider === 'firebase' ? '' : 'hidden'}">
+          <h3>${t('firebaseUrlLabel')}</h3>
+          <input type="url" id="${prefix}-firebase-url" class="input-field" value="${esc(onlineMgr.dbUrl)}" placeholder="${esc(t('firebaseUrlPlaceholder'))}">
+          <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${t('firebaseHelp')}</p>
+        </div>
+        <div id="${prefix}-sb-fields" class="${provider === 'supabase' ? '' : 'hidden'}">
+          <h3>${t('supabaseUrlLabel')}</h3>
+          <input type="url" id="${prefix}-supabase-url" class="input-field" value="${esc(onlineMgr.sbUrl)}" placeholder="${esc(t('supabaseUrlPlaceholder'))}">
+          <h3>${t('supabaseKeyLabel')}</h3>
+          <input type="text" id="${prefix}-supabase-key" class="input-field" value="${esc(onlineMgr.sbKey)}" placeholder="${esc(t('supabaseKeyPlaceholder'))}">
+          <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${t('supabaseHelp')}</p>
+        </div>
+      `;
+    }
+
+    function readProviderConfig(prefix, provider) {
+      if (provider === 'supabase') {
+        return {
+          provider: 'supabase',
+          sbUrl: document.getElementById(`${prefix}-supabase-url`).value,
+          sbKey: document.getElementById(`${prefix}-supabase-key`).value
+        };
+      }
+      return {
+        provider: 'firebase',
+        dbUrl: document.getElementById(`${prefix}-firebase-url`).value
+      };
+    }
+
     function showOpenRoomsModal() {
+      let selProv = onlineMgr.provider || 'firebase';
       const body = `
         <div>
-          <h3 style="margin-top:0;">${t('firebaseUrlLabel')}</h3>
-          <div style="display:flex; gap:8px;">
-            <input type="url" id="modal-rooms-db-url" class="input-field" value="${esc(onlineMgr.dbUrl)}" placeholder="${esc(t('firebaseUrlPlaceholder'))}">
-            <button type="button" class="btn btn-primary btn-sm" id="btn-modal-refresh-rooms" style="white-space:nowrap;">↻ ${t('refreshRooms')}</button>
+          ${buildProviderConfigHTML('modal-rooms', selProv)}
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+            <span style="font-size:0.85rem; font-weight:700; color:var(--text-secondary);">${t('openRoomsTitle')}</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-modal-refresh-rooms">↻ ${t('refreshRooms')}</button>
           </div>
-          <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${t('firebaseHelp')}</p>
-          <div id="modal-open-rooms-list" class="rooms-list" style="max-height:260px; margin-top:12px;"></div>
+          <div id="modal-open-rooms-list" class="rooms-list" style="max-height:220px;"></div>
           <div id="modal-rooms-error" style="color:var(--accent-red); font-size:0.8rem; margin-top:8px;"></div>
         </div>
       `;
@@ -4766,14 +4960,14 @@
         const listEl = document.getElementById('modal-open-rooms-list');
         const errEl = document.getElementById('modal-rooms-error');
         errEl.textContent = '';
-        const dbUrl = document.getElementById('modal-rooms-db-url').value;
-        if (!onlineMgr.isValidUrl(dbUrl)) {
-          listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('errNoDbUrl')}</div>`;
+        const cfg = readProviderConfig('modal-rooms', selProv);
+        if (!onlineMgr.isConfigValid(cfg)) {
+          listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${selProv === 'supabase' ? t('errNoSbCreds') : t('errNoDbUrl')}</div>`;
           return;
         }
         listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('loadingRooms')}</div>`;
         try {
-          const rooms = await onlineMgr.fetchOpenRooms(dbUrl, null);
+          const rooms = await onlineMgr.fetchOpenRooms(cfg, null);
           if (rooms.length === 0) {
             listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('noOpenRooms')}</div>`;
             return;
@@ -4794,7 +4988,7 @@
               const code = item.getAttribute('data-join-code');
               const gType = item.getAttribute('data-join-game');
               try {
-                const res = await onlineMgr.joinRoom(dbUrl, code, gType);
+                const res = await onlineMgr.joinRoom(cfg, code, gType);
                 if (res.error) {
                   errEl.textContent = t('errRoomNotFound');
                   return;
@@ -4811,12 +5005,19 @@
         }
       };
 
+      document.querySelectorAll('[data-modal-rooms-prov]').forEach(card => {
+        card.addEventListener('click', () => {
+          selProv = card.getAttribute('data-modal-rooms-prov');
+          document.querySelectorAll('[data-modal-rooms-prov]').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          document.getElementById('modal-rooms-fb-fields').classList.toggle('hidden', selProv !== 'firebase');
+          document.getElementById('modal-rooms-sb-fields').classList.toggle('hidden', selProv !== 'supabase');
+          loadAllRooms();
+        });
+      });
+
       document.getElementById('btn-modal-refresh-rooms').addEventListener('click', loadAllRooms);
-      if (onlineMgr.isValidUrl(onlineMgr.dbUrl)) {
-        loadAllRooms();
-      } else {
-        document.getElementById('modal-open-rooms-list').innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:12px;">${t('errNoDbUrl')}</div>`;
-      }
+      loadAllRooms();
     }
 
     function showGameSetupModal(gameType, onConfirm) {
@@ -4824,6 +5025,7 @@
       let selDiff = aiDifficulty;
       let selPlayAs = aiSide === 'first' ? 'second' : 'first';
       let selOnlineAction = 'create';
+      let selProv = onlineMgr.provider || 'firebase';
 
       const body = `
         <div>
@@ -4866,9 +5068,7 @@
           </div>
 
           <div id="online-setup-options" class="${selMode === 'online' ? '' : 'hidden'}">
-            <h3>${t('firebaseUrlLabel')}</h3>
-            <input type="url" id="input-firebase-url" class="input-field" value="${esc(onlineMgr.dbUrl)}" placeholder="${esc(t('firebaseUrlPlaceholder'))}">
-            <p style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">${t('firebaseHelp')}</p>
+            ${buildProviderConfigHTML('setup', selProv)}
 
             <h3>${t('onlineActionLabel')}</h3>
             <div class="choices-grid" style="margin-top:6px;">
@@ -4925,14 +5125,14 @@
 
       const loadInlineRooms = async () => {
         const listEl = document.getElementById('inline-open-rooms-list');
-        const dbUrl = document.getElementById('input-firebase-url').value;
-        if (!onlineMgr.isValidUrl(dbUrl)) {
-          listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${t('errNoDbUrl')}</div>`;
+        const cfg = readProviderConfig('setup', selProv);
+        if (!onlineMgr.isConfigValid(cfg)) {
+          listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${selProv === 'supabase' ? t('errNoSbCreds') : t('errNoDbUrl')}</div>`;
           return;
         }
         listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${t('loadingRooms')}</div>`;
         try {
-          const rooms = await onlineMgr.fetchOpenRooms(dbUrl, gameType);
+          const rooms = await onlineMgr.fetchOpenRooms(cfg, gameType);
           if (rooms.length === 0) {
             listEl.innerHTML = `<div style="color:var(--text-muted); text-align:center; padding:8px; font-size:0.78rem;">${t('noOpenRooms')}</div>`;
             return;
@@ -4956,6 +5156,17 @@
           listEl.innerHTML = `<div style="color:var(--accent-red); text-align:center; padding:8px; font-size:0.78rem;">${t('errRoomNotFound')}</div>`;
         }
       };
+
+      document.querySelectorAll('[data-setup-prov]').forEach(card => {
+        card.addEventListener('click', () => {
+          selProv = card.getAttribute('data-setup-prov');
+          document.querySelectorAll('[data-setup-prov]').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          document.getElementById('setup-fb-fields').classList.toggle('hidden', selProv !== 'firebase');
+          document.getElementById('setup-sb-fields').classList.toggle('hidden', selProv !== 'supabase');
+          if (selOnlineAction === 'join') loadInlineRooms();
+        });
+      });
 
       document.querySelectorAll('[data-online-act]').forEach(card => {
         card.addEventListener('click', () => {
@@ -4982,9 +5193,9 @@
 
         const errEl = document.getElementById('online-setup-error');
         errEl.textContent = '';
-        const dbUrl = document.getElementById('input-firebase-url').value;
-        if (!onlineMgr.isValidUrl(dbUrl)) {
-          errEl.textContent = t('errNoDbUrl');
+        const cfg = readProviderConfig('setup', selProv);
+        if (!onlineMgr.isConfigValid(cfg)) {
+          errEl.textContent = selProv === 'supabase' ? t('errNoSbCreds') : t('errNoDbUrl');
           return;
         }
 
@@ -4997,10 +5208,10 @@
               gameMode = 'online';
               closeModal();
               onConfirm({
-                createForJanggi: (cho, han) => onlineMgr.createRoom(dbUrl, gameType, { choSetup: cho, hanSetup: han })
+                createForJanggi: (cho, han) => onlineMgr.createRoom(cfg, gameType, { choSetup: cho, hanSetup: han })
               });
             } else {
-              await onlineMgr.createRoom(dbUrl, gameType);
+              await onlineMgr.createRoom(cfg, gameType);
               gameMode = 'online';
               closeModal();
               onConfirm();
@@ -5012,7 +5223,7 @@
               btn.disabled = false;
               return;
             }
-            const res = await onlineMgr.joinRoom(dbUrl, code, gameType);
+            const res = await onlineMgr.joinRoom(cfg, code, gameType);
             if (res.error === 'not_found') {
               errEl.textContent = t('errRoomNotFound');
               btn.disabled = false;
