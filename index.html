@@ -523,6 +523,24 @@
       font-size: 1.15rem;
       font-weight: 700;
     }
+    .selectable-error, .selectable-error * {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      cursor: text;
+    }
+    .error-box {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--accent-red);
+      font-size: 0.8rem;
+      word-break: break-word;
+    }
     .modal-body {
       padding: 16px 18px;
       overflow-y: auto;
@@ -905,10 +923,10 @@
         firebaseHelp: "Create a free Firebase project → Realtime Database (Test Mode) and paste the URL here.",
         supabaseUrlLabel: "Supabase Project URL",
         supabaseUrlPlaceholder: "https://xxxxx.supabase.co",
-        supabaseKeyLabel: "Supabase Anon Key",
-        supabaseKeyPlaceholder: "eyJhbGciOiJIUzI1NiIs...",
-        supabaseHelp: "Create a 'rooms' table in Supabase SQL Editor and paste Project URL + anon key here.",
-        errNoSbCreds: "Please enter both a valid Supabase URL (https://...) and Anon Key.",
+        supabaseKeyLabel: "Supabase Publishable / Anon Key",
+        supabaseKeyPlaceholder: "sb_publishable_... or eyJhbGciOi...",
+        supabaseHelp: "Create a 'rooms' table in Supabase SQL Editor and paste Project URL + Publishable (or anon) key here.",
+        errNoSbCreds: "Please enter both a valid Supabase URL (https://...) and Publishable / Anon Key.",
         onlineActionLabel: "Room Action",
         createRoom: "Create Room (Host)",
         joinRoom: "Join Room (Guest)",
@@ -1030,10 +1048,10 @@
         firebaseHelp: "무료 Firebase 프로젝트 생성 → Realtime Database(테스트 모드) URL을 붙여넣으세요.",
         supabaseUrlLabel: "Supabase Project URL",
         supabaseUrlPlaceholder: "https://xxxxx.supabase.co",
-        supabaseKeyLabel: "Supabase Anon Key",
-        supabaseKeyPlaceholder: "eyJhbGciOiJIUzI1NiIs...",
-        supabaseHelp: "Supabase SQL Editor에서 'rooms' 테이블을 만든 뒤 Project URL과 anon key를 입력하세요.",
-        errNoSbCreds: "올바른 Supabase URL(https://...)과 Anon Key를 모두 입력해 주세요.",
+        supabaseKeyLabel: "Supabase Publishable / Anon Key",
+        supabaseKeyPlaceholder: "sb_publishable_... 또는 eyJhbGciOi...",
+        supabaseHelp: "Supabase SQL Editor에서 'rooms' 테이블을 만든 뒤 Project URL과 Publishable(또는 anon) key를 입력하세요.",
+        errNoSbCreds: "올바른 Supabase URL(https://...)과 Publishable / Anon Key를 모두 입력해 주세요.",
         onlineActionLabel: "방 선택",
         createRoom: "방 만들기 (호스트)",
         joinRoom: "방 참가 (게스트)",
@@ -3534,12 +3552,31 @@
       }
 
       sbHeaders(extra = {}) {
-        return {
+        const h = {
           'apikey': this.sbKey,
-          'Authorization': `Bearer ${this.sbKey}`,
           'Content-Type': 'application/json',
           ...extra
         };
+        if (this.sbKey && this.sbKey.startsWith('eyJ')) {
+          h['Authorization'] = `Bearer ${this.sbKey}`;
+        }
+        return h;
+      }
+
+      async throwHttpError(res) {
+        let detail = '';
+        try {
+          const txt = await res.text();
+          if (txt) {
+            try {
+              const j = JSON.parse(txt);
+              detail = j.message || j.error || j.hint || txt;
+            } catch (_) {
+              detail = txt;
+            }
+          }
+        } catch (_) {}
+        throw new Error(`HTTP ${res.status}${detail ? ': ' + detail : ''}`);
       }
 
       generateCode() {
@@ -3575,7 +3612,7 @@
             headers: this.sbHeaders({ 'Prefer': 'return=minimal' }),
             body: JSON.stringify(row)
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) await this.throwHttpError(res);
           return this.roomId;
         }
 
@@ -3590,7 +3627,7 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (!res.ok) await this.throwHttpError(res);
         return this.roomId;
       }
 
@@ -3602,7 +3639,7 @@
           const res = await fetch(`${this.sbUrl}/rest/v1/rooms?code=eq.${encodeURIComponent(code)}&select=*`, {
             headers: this.sbHeaders()
           });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) await this.throwHttpError(res);
           const rows = await res.json();
           if (!rows || rows.length === 0) return { error: 'not_found' };
           const r = rows[0];
@@ -3668,7 +3705,7 @@
             url += `&game_type=eq.${encodeURIComponent(filterGameType)}`;
           }
           const res = await fetch(url, { headers: this.sbHeaders() });
-          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (!res.ok) await this.throwHttpError(res);
           const rows = await res.json();
           if (!Array.isArray(rows)) return [];
           return rows
@@ -4900,6 +4937,30 @@
       initGameSession();
     }
 
+    function renderErrorWithCopy(el, msg) {
+      if (!el) return;
+      if (!msg) {
+        el.innerHTML = '';
+        return;
+      }
+      el.innerHTML = `
+        <div class="error-box">
+          <span class="selectable-error" style="flex:1;">${esc(msg)}</span>
+          <button type="button" class="btn btn-sm" style="flex-shrink:0;" data-copy-err>${t('copyCode')}</button>
+        </div>
+      `;
+      const btn = el.querySelector('[data-copy-err]');
+      if (btn) {
+        btn.addEventListener('click', () => {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(msg);
+          }
+          btn.textContent = t('copied');
+          setTimeout(() => { btn.textContent = t('copyCode'); }, 1500);
+        });
+      }
+    }
+
     function buildProviderConfigHTML(prefix, provider) {
       return `
         <h3>${t('providerLabel')}</h3>
@@ -4990,18 +5051,19 @@
               try {
                 const res = await onlineMgr.joinRoom(cfg, code, gType);
                 if (res.error) {
-                  errEl.textContent = t('errRoomNotFound');
+                  renderErrorWithCopy(errEl, t('errRoomNotFound'));
                   return;
                 }
                 closeModal();
                 launchJoinedOnlineRoom(gType, res.roomData);
               } catch (err) {
-                errEl.textContent = t('errRoomNotFound') + ' (' + err.message + ')';
+                renderErrorWithCopy(errEl, t('errRoomNotFound') + ' (' + err.message + ')');
               }
             });
           });
         } catch (err) {
-          listEl.innerHTML = `<div style="color:var(--accent-red); text-align:center; padding:12px;">${t('errRoomNotFound')}</div>`;
+          listEl.innerHTML = '';
+          renderErrorWithCopy(errEl, t('errRoomNotFound') + ' (' + err.message + ')');
         }
       };
 
@@ -5192,10 +5254,10 @@
         }
 
         const errEl = document.getElementById('online-setup-error');
-        errEl.textContent = '';
+        errEl.innerHTML = '';
         const cfg = readProviderConfig('setup', selProv);
         if (!onlineMgr.isConfigValid(cfg)) {
-          errEl.textContent = selProv === 'supabase' ? t('errNoSbCreds') : t('errNoDbUrl');
+          renderErrorWithCopy(errEl, selProv === 'supabase' ? t('errNoSbCreds') : t('errNoDbUrl'));
           return;
         }
 
@@ -5219,18 +5281,18 @@
           } else {
             const code = document.getElementById('input-room-code').value.trim();
             if (!code) {
-              errEl.textContent = t('errNoRoomCode');
+              renderErrorWithCopy(errEl, t('errNoRoomCode'));
               btn.disabled = false;
               return;
             }
             const res = await onlineMgr.joinRoom(cfg, code, gameType);
             if (res.error === 'not_found') {
-              errEl.textContent = t('errRoomNotFound');
+              renderErrorWithCopy(errEl, t('errRoomNotFound'));
               btn.disabled = false;
               return;
             }
             if (res.error === 'mismatch') {
-              errEl.textContent = t('errGameMismatch') + res.actualGame;
+              renderErrorWithCopy(errEl, t('errGameMismatch') + res.actualGame);
               btn.disabled = false;
               return;
             }
@@ -5239,7 +5301,7 @@
             onConfirm({ roomData: res.roomData });
           }
         } catch (err) {
-          errEl.textContent = t('errRoomNotFound') + ' (' + err.message + ')';
+          renderErrorWithCopy(errEl, t('errRoomNotFound') + ' (' + err.message + ')');
           btn.disabled = false;
         }
       });
